@@ -7,6 +7,8 @@ export const Media: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.media,
     useAsTitle: 'alt',
+    // The filename column shows the image thumbnail, in the list and in "Choose Media".
+    defaultColumns: ['filename', 'alt', 'mimeType', 'filesize', 'updatedAt'],
   },
   access: {
     read: () => true,

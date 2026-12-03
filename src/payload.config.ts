@@ -15,7 +15,7 @@ import { s3Storage } from '@payloadcms/storage-s3'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { withWorkspaceVisibility } from './config/workspaceVisibility'
-import type { Plugin } from 'payload'
+import type { Field, Plugin } from 'payload'
 import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
@@ -93,6 +93,19 @@ if (process.env.S3_BUCKET) {
       },
     }),
   )
+  // The storage plugin's internal `_objectKey` is hidden in the edit form but
+  // would still be offered as an "Object Key" list column and filter.
+  plugins.push((incoming) => ({
+    ...incoming,
+    collections: incoming.collections?.map((collection) => ({
+      ...collection,
+      fields: collection.fields.map((field) =>
+        'name' in field && field.name === '_objectKey'
+          ? ({ ...field, admin: { ...field.admin, disableListColumn: true, disableListFilter: true } } as Field)
+          : field,
+      ),
+    })),
+  }))
 }
 
 export default buildConfig({
