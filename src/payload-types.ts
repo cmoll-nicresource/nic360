@@ -1593,6 +1593,7 @@ export interface PublicationIssue {
    * For a weekly story PDF, filled in by “Generate PDF”.
    */
   file?: (number | null) | GuideFile;
+  adChoices?: (number | PublicationAd)[] | null;
   /**
    * Sanitized HTML, designed outside the CMS.
    */
@@ -1706,7 +1707,7 @@ export interface SummaryHeading {
   createdAt: string;
 }
 /**
- * Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot).
+ * Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot). Ads sold by day of the week share a rank: the editor picks which one runs in each issue.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publication-ads".
@@ -1721,7 +1722,7 @@ export interface PublicationAd {
   image: number | Media;
   link: string;
   /**
-   * Lower rank fills the earlier slot (before story 1, then 3, then 5…).
+   * Lower rank fills the earlier slot (before story 1, then 3, then 5…). Give ads that alternate by day the same rank; the editor chooses one per issue.
    */
   rank: number;
   startDate: string;
@@ -2842,6 +2843,7 @@ export interface PublicationIssuesSelect<T extends boolean = true> {
   stories?: T;
   summary?: T;
   file?: T;
+  adChoices?: T;
   body?: T;
   email?:
     | T

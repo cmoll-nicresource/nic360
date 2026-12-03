@@ -450,6 +450,19 @@ html[data-theme='dark'] .nic-workspace-nav__brand img { filter: brightness(0) in
 .nic-stories__error { color: var(--theme-error-600); font-size: 13px; }
 .nic-stories__list { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .nic-stories__ad { padding: 4px 12px; border: 1px dashed var(--theme-elevation-300); border-radius: 6px; color: var(--theme-elevation-600); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.nic-ad-choices { margin-bottom: 24px; }
+.nic-ad-choices__help { margin: 2px 0 10px; font-size: 13px; color: var(--theme-elevation-650); }
+.nic-ad-choices__error { color: var(--theme-error-600); font-size: 13px; }
+.nic-ad-choices__slots { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.nic-ad-choices__slot { padding: 10px 12px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; background: var(--theme-elevation-0); }
+.nic-ad-choices__slot.is-open { border-color: var(--theme-warning-500, #d48806); background: var(--theme-warning-50, #fffbe6); }
+.nic-ad-choices__slot-head { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin-bottom: 8px; font-size: 13px; color: var(--theme-elevation-650); }
+.nic-ad-choices__slot-head strong { color: var(--theme-text); }
+.nic-ad-choices__needed { font-weight: 600; color: var(--theme-warning-750, #ad6800); }
+.nic-ad-choices__options { display: flex; flex-wrap: wrap; gap: 8px; }
+.nic-ad-choices__option { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--theme-elevation-200); border-radius: 6px; background: var(--theme-elevation-0); font-size: 13px; cursor: pointer; }
+.nic-ad-choices__option.is-picked { border-color: var(--theme-text); font-weight: 600; }
+.nic-ad-choices__option img { width: 64px; height: 32px; object-fit: contain; background: var(--theme-elevation-50); }
 .nic-stories__item { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; background: var(--theme-elevation-0); }
 .nic-stories__grip { cursor: grab; color: var(--theme-elevation-400); padding-top: 8px; user-select: none; }
 .nic-stories__number { min-width: 22px; padding-top: 8px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--theme-elevation-650); }

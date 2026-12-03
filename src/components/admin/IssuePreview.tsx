@@ -3,7 +3,7 @@
 import { useDocumentInfo, useForm } from '@payloadcms/ui'
 import { useState } from 'react'
 
-type Preview = { html: string; subject: string; previewText: string; pdfUrl: string | null }
+type Preview = { html: string; subject: string; previewText: string; adNotice: string | null; pdfUrl: string | null }
 
 export function IssuePreview() {
   const { getData } = useForm()
@@ -78,6 +78,11 @@ export function IssuePreview() {
             <br />
             <strong>Preview text:</strong> {preview.previewText || '(none)'}
           </p>
+          {preview.adNotice && (
+            <p role="status">
+              <strong>Ads:</strong> showing the first option until you choose. {preview.adNotice}
+            </p>
+          )}
           <div className="nic-issue-preview__canvas" style={{ maxWidth: mobile ? 390 : '100%' }}>
             {view === 'pdf' && preview.pdfUrl ? (
               <iframe title="Attached report PDF" src={preview.pdfUrl} />

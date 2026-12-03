@@ -10,7 +10,7 @@ import { PublicationCover } from '@/components/frontend/Editorial'
 import config from '@/payload.config'
 import { getSubscriptionPlan, planSatisfies } from '@/access/subscriptionPlan'
 import { staffHasRole } from '@/access/staffRoles'
-import { adSlotCount, getActiveAdsForPublication, issueAdItemCount } from '@/lib/publicationAds'
+import { adChoiceIds, adSlotCount, adsForSlots, getIssueAdSlots, issueAdItemCount } from '@/lib/publicationAds'
 import { renderExcerptListBody, renderStoryListBody } from '@/lib/issueEmail'
 import { formatDate } from '@/lib/formatDate'
 import type { PublicationAd } from '@/payload-types'
@@ -91,7 +91,7 @@ async function IssueDetail({
   if (publication?.slug !== slug) notFound()
 
   const ads = publication
-    ? await getActiveAdsForPublication(payload, publication.id, adSlotCount(issueAdItemCount(issue)))
+    ? adsForSlots(await getIssueAdSlots(payload, publication.id, adSlotCount(issueAdItemCount(issue)), adChoiceIds(issue.adChoices)))
     : []
 
   const webEdition = issue.format === 'excerpt-list' || issue.format === 'story-list'

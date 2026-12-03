@@ -6,12 +6,16 @@ import { getSesClient } from './index'
 import { queueNewsletter } from './sendIssue'
 import { newsletterLiveConfig } from './live'
 import { getPublicationRecipients } from '@/lib/publicationRecipients'
+import { unresolvedAdSlotsMessage } from '@/lib/publicationAds'
 
 vi.mock('@/lib/requireStaff', () => ({ requireStaff: vi.fn() }))
 vi.mock('@/lib/issueEmail', () => ({ renderIssueEmailHtml: () => '<body>Snapshot</body>' }))
 vi.mock('@/lib/publicationAds', () => ({
   adSlotCount: () => 0,
-  getActiveAdsForPublication: () => [],
+  adChoiceIds: () => [],
+  adsForSlots: () => [],
+  getIssueAdSlots: async () => [],
+  unresolvedAdSlotsMessage: vi.fn(),
   issueAdItemCount: () => 0,
 }))
 vi.mock('@/lib/ses', () => ({ getSesClient: vi.fn() }))
@@ -119,4 +123,19 @@ it('fails with an actionable configuration error before contacting SES', async (
   expect(response.status).toBe(503)
   expect((await response.json()).error).toContain('SES_CONFIGURATION_SET')
   expect(sendBulk).not.toHaveBeenCalled()
+})
+it('refuses audience and test sends until the editor picks between ads that share a rank', async () => {
+  vi.mocked(unresolvedAdSlotsMessage).mockReturnValue('Choose which ad runs in ad slot 1.')
+  const response = await call({})
+  expect(response.status).toBe(409)
+  expect(await response.json()).toEqual({ error: 'Choose which ad runs in ad slot 1.' })
+  expect((await call({ test: true, testEmail: 'user@example.invalid' })).status).toBe(409)
+  expect(queueNewsletter).not.toHaveBeenCalled()
+  expect(sendBulk).not.toHaveBeenCalled()
+})
+it('lets a retry of an already-frozen send through, since it reuses its saved ads', async () => {
+  vi.mocked(unresolvedAdSlotsMessage).mockReturnValue('Choose which ad runs in ad slot 1.')
+  findByID.mockResolvedValue({ ...issue, email: { status: 'failed', sendHtml: '<body>Frozen</body>' } })
+  expect((await call({})).status).toBe(202)
+  expect(queueNewsletter).toHaveBeenCalled()
 })

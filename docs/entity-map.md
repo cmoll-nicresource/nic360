@@ -625,6 +625,7 @@ A location rule matches the place and everything inside it (*United States* matc
 | `issueDate` | date | ✓ |
 | `format` | select, set from the publication and hidden in the issue form (a saved issue keeps its stored format unless its publication changes) | ✓ |
 | `_status` | Payload drafts | |
+| `adChoices` | relationship → PublicationAds, hasMany, editor-readable: the ad chosen for each slot where active ads share a rank, shown as **Ads in this issue** (all formats but custom HTML); see PublicationAd | |
 
 **Excerpt list**: a **Build from rules** button runs the publication's selection rules over the date window, groups and sorts the results, and fills `sections`. Editors then remove, add or reorder items before publishing.
 
@@ -673,12 +674,14 @@ Image ads sold per publication. Managed from its own admin nav entry under Guide
 | `publication` | relationship → Publications | ✓ | ads are sold per-publication, not globally |
 | `image` | upload → Media | ✓ | |
 | `link` | text (URL) | ✓ | must be a full `http(s)` URL (field-level `validate`) |
-| `rank` | number | ✓ | lower rank fills the earlier slot |
+| `rank` | number | ✓ | lower rank fills the earlier slot; ads with the same rank alternate in one slot, and the editor picks one per issue (see "Shared ranks" below) |
 | `startDate`, `endDate` | date | ✓ | campaign window; `endDate` must be ≥ `startDate` (field-level `validate`, pure logic in `src/lib/publicationAds.ts#isValidAdWindow`, tested) |
 | `stats.impressions` | number, readOnly | | incremented by 1 per issue **send** this ad was placed in — not a user-level open count. See the caveat below |
 | `stats.clicks` | number, readOnly | | incremented atomically (same pattern as `incrementStat.ts`) whenever `/api/ads/[id]/click` is hit |
 
 **Placement**: for an excerpt-list issue, ads rotate into the slot before story 1, then every 2 stories after (before 1, 3, 5…), counting items across the *whole issue*, not restarted per section — if a slot lands on the first item of a new section, the ad renders right after that section's heading. The number of slots an issue has is `ceil(itemCount / 2)` (`adSlotCount`), and whichever ranked, currently-active ads exist for the publication (`getActiveAdsForPublication`, sorted by `rank`) fill those slots low-rank-first. A PDF-report issue has no "story" list to interleave with, so instead it shows all active ads (ranked, capped at 5 slots) in one block right before the download link. This placement logic (`adSlotCount`, `isAdSlotBeforeIndex`, `isValidAdWindow`) lives in `src/lib/publicationAds.ts` and is shared by both renderers below.
+
+**Shared ranks (ads sold by day of the week)**: active ads with the same rank are alternatives for a single slot, not extra slots. For example, the Daily Executive Summary sells its top slot Monday/Wednesday/Friday to one advertiser and Tuesday/Thursday to another; both get rank 1. The issue form lists each slot under **Ads in this issue** (`IssueAdChoices`, fed by `GET /api/publication-issues/ad-slots`) and asks the editor to choose one ad for each shared slot, saved in the issue's `adChoices`. Send and Send test (unless retrying a send whose HTML is already frozen) and Generate PDF refuse an issue with an unchosen slot and name the advertisers. Preview and the web edition show the first option, the lowest id, until a choice is made. `planAdSlots`, `adsForSlots`, `unresolvedAdSlotsMessage` and `adChoiceIds` in `src/lib/publicationAds.ts` are tested.
 
 **Rendering**: both the email template (`src/lib/issueEmail.ts`) and the web issue page (`src/app/(frontend)/publications/[slug]/issues/[id]/page.tsx`) independently interleave the same ad list using the same shared placement functions — one renders an HTML string, the other JSX, so the markup-building code itself isn't shared, only the placement decision. An ad renders as a linked image; the link always points at `/api/ads/[id]/click` (public, no auth) rather than straight at the advertiser, so we can count the click ourselves before redirecting — this doesn't depend on Mailchimp's or SES's own click tracking, consistent with "our site is the source of truth."
 
@@ -908,6 +911,7 @@ Six tabs, mostly server-rendered (plain `<form method="GET">`s, no client JS) ex
 
 ## Changelog
 
+- 2026-12-03: Added `PublicationIssue.adChoices` (relationship → PublicationAds, hasMany, editor-readable). Active ads that share a rank are now alternatives for one slot (sold by day of the week, e.g. the Daily Executive Summary), and the editor picks one per issue under **Ads in this issue**; previously each tied ad took its own slot. Sends, test sends and weekly PDF generation are refused until every shared slot has a choice. Production schema: apply `migration/issueAdChoices.sql` via `migration/prepareIssueAdChoices.ts` (preview; `--apply`; additive, idempotent) before deploying.
 - 2026-11-18: Added the `story-digest` (weekly Executive Summary PDF) format. Production schema: apply `migration/weeklyExecutiveSummary.sql` (enum values only, idempotent) before deploying.
 - 2026-11-18: Added `summary-stories`, `summary-headings`, the `story-list` issue/publication format and `PublicationIssue.stories`. Production schema: apply `migration/executiveSummaryStories.sql` (additive, idempotent; also seeds the headings) before deploying.
 - 2026-11-16: Added `Bill.milestone` (optional select, existing bills blank). Production schema: apply `migration/billMilestone.sql` (additive, idempotent) before deploying.

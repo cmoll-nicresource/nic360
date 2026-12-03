@@ -12,7 +12,7 @@ export const PublicationAds: CollectionConfig = {
     useAsTitle: 'advertiser',
     defaultColumns: ['advertiser', 'publication', 'rank', 'startDate', 'endDate'],
     description:
-      'Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot).',
+      'Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot). Ads sold by day of the week share a rank: the editor picks which one runs in each issue.',
   },
   access: {
     read: staffCanWrite,
@@ -51,7 +51,10 @@ export const PublicationAds: CollectionConfig = {
           name: 'rank',
           type: 'number',
           required: true,
-          admin: { description: 'Lower rank fills the earlier slot (before story 1, then 3, then 5…).' },
+          admin: {
+            description:
+              'Lower rank fills the earlier slot (before story 1, then 3, then 5…). Give ads that alternate by day the same rank; the editor chooses one per issue.',
+          },
         },
         { name: 'startDate', type: 'date', required: true },
         {

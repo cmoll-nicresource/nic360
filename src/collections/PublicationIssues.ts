@@ -174,6 +174,20 @@ export const PublicationIssues: CollectionConfig = {
       },
     },
 
+    // Where two or more active ads share a rank (sold by day of the week), the editor picks which one runs in this issue.
+    {
+      name: 'adChoices',
+      label: 'Ads in this issue',
+      type: 'relationship',
+      relationTo: 'publication-ads',
+      hasMany: true,
+      access: { read: staffHasMinRole('editor') },
+      admin: {
+        condition: (data) => Boolean(data?.format) && data?.format !== 'custom-html',
+        components: { Field: './components/admin/IssueAdChoices#IssueAdChoices' },
+      },
+    },
+
     // Custom HTML
     {
       name: 'body',

@@ -30,6 +30,7 @@ import { IssueTitleDefault as IssueTitleDefault_ca3e83e30666678bff56b4946b16ac39
 import { IssueFormatNote as IssueFormatNote_ea1eaa7276379052e5ccdcf4a230d45c } from '../../../components/admin/IssueFormatNote'
 import { BuildFromRulesButton as BuildFromRulesButton_98e18b5c6bc086120f80ba3668b17121 } from '../../../components/admin/BuildFromRulesButton'
 import { StoriesField as StoriesField_fa3548ea69b26ea79152d0eea707dbee } from '../../../components/admin/summaryStories/StoriesField'
+import { IssueAdChoices as IssueAdChoices_07b0e05397bbb951a54a4abcddabf9aa } from '../../../components/admin/IssueAdChoices'
 import { IssueDeliverySummary as IssueDeliverySummary_d235304900cbadb020bea9a57e1f1874 } from '../../../components/admin/IssueDeliverySummary'
 import { SendIssueButtons as SendIssueButtons_f2e6e440952be4366e071120771276c6 } from '../../../components/admin/SendIssueButtons'
 import { StoryBodyPreview as StoryBodyPreview_5125fdfaeaadca302208a5f424a6cdaf } from '../../../components/admin/summaryStories/StoryBodyPreview'
@@ -90,6 +91,7 @@ export const importMap = {
   "./components/admin/IssueFormatNote#IssueFormatNote": IssueFormatNote_ea1eaa7276379052e5ccdcf4a230d45c,
   "./components/admin/BuildFromRulesButton#BuildFromRulesButton": BuildFromRulesButton_98e18b5c6bc086120f80ba3668b17121,
   "./components/admin/summaryStories/StoriesField#StoriesField": StoriesField_fa3548ea69b26ea79152d0eea707dbee,
+  "./components/admin/IssueAdChoices#IssueAdChoices": IssueAdChoices_07b0e05397bbb951a54a4abcddabf9aa,
   "./components/admin/IssueDeliverySummary#IssueDeliverySummary": IssueDeliverySummary_d235304900cbadb020bea9a57e1f1874,
   "./components/admin/SendIssueButtons#SendIssueButtons": SendIssueButtons_f2e6e440952be4366e071120771276c6,
   "./components/admin/summaryStories/StoryBodyPreview#StoryBodyPreview": StoryBodyPreview_5125fdfaeaadca302208a5f424a6cdaf,

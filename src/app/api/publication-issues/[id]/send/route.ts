@@ -5,7 +5,14 @@ import { requireStaff } from '@/lib/requireStaff'
 import { incrementAdImpressions } from '@/lib/adStats'
 import { renderIssueEmailHtml } from '@/lib/issueEmail'
 import { getMailchimpClient } from '@/lib/mailchimp'
-import { adSlotCount, getActiveAdsForPublication, issueAdItemCount } from '@/lib/publicationAds'
+import {
+  adChoiceIds,
+  adSlotCount,
+  adsForSlots,
+  getIssueAdSlots,
+  issueAdItemCount,
+  unresolvedAdSlotsMessage,
+} from '@/lib/publicationAds'
 import { getSesClient } from '@/lib/ses'
 import { getPublicationRecipients } from '@/lib/publicationRecipients'
 import type { Publication, PublicationAd, PublicationIssue } from '@/payload-types'
@@ -69,7 +76,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const publication = typeof issue.publication === 'object' ? issue.publication : null
     if (!publication) return NextResponse.json({ error: 'Publication not found.' }, { status: 404 })
 
-    const ads = await getActiveAdsForPublication(payload, publication.id, adSlotCount(issueAdItemCount(issue)))
+    const adSlots = await getIssueAdSlots(
+      payload,
+      publication.id,
+      adSlotCount(issueAdItemCount(issue)),
+      adChoiceIds(issue.adChoices),
+    )
+    // Ads that share a rank are sold by day: the editor must pick one. A retry
+    // of an already-frozen send reuses its saved HTML and ads, so it isn't blocked.
+    const unresolved = unresolvedAdSlotsMessage(adSlots)
+    if (unresolved && (isTest || !issue.email?.sendHtml))
+      return NextResponse.json({ error: unresolved }, { status: 409 })
+    const ads = adsForSlots(adSlots)
 
     const args: SendArgs = {
       payload,

@@ -1,7 +1,13 @@
 import type { Payload } from 'payload'
 import type { PublicationIssue } from '@/payload-types'
 import { renderIssueEmailHtml } from '@/lib/issueEmail'
-import { adSlotCount, getActiveAdsForPublication } from '@/lib/publicationAds'
+import {
+  adChoiceIds,
+  adSlotCount,
+  adsForSlots,
+  getIssueAdSlots,
+  unresolvedAdSlotsMessage,
+} from '@/lib/publicationAds'
 import { newsletterMessageHtml } from '@/lib/ses/messageHtml'
 
 /** Resolve only renderable fields. Preview never saves, sends, or records impressions. */
@@ -70,11 +76,13 @@ export async function previewIssue(payload: Payload, data: Partial<PublicationIs
       id: idOf(data.file),
       depth: 0,
     })
-  const ads = await getActiveAdsForPublication(
+  const adSlots = await getIssueAdSlots(
     payload,
     publication.id,
     adSlotCount(data.format === 'pdf-report' ? 10 : data.format === 'story-digest' ? 1 : itemCount),
+    adChoiceIds(Array.isArray(data.adChoices) ? data.adChoices : []),
   )
+  const ads = adsForSlots(adSlots)
   // Disable live ad tracking endpoints so preview clicks cannot inflate metrics.
   let html = newsletterMessageHtml(renderIssueEmailHtml(issue, publication, ads), '#', '#')
   for (const ad of ads)
@@ -96,6 +104,7 @@ export async function previewIssue(payload: Payload, data: Partial<PublicationIs
     html,
     subject: issue.title,
     previewText: issue.email?.previewText || '',
+    adNotice: unresolvedAdSlotsMessage(adSlots),
     pdfUrl,
   }
 }

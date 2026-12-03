@@ -12,7 +12,7 @@ import { publicationGroupingRules } from '../../src/lib/publicationGrouping'
 import { buildSectionsFromRules } from '../../src/lib/publicationRules'
 import { renderIssueEmailHtml } from '../../src/lib/issueEmail'
 import { getMailchimpClient } from '../../src/lib/mailchimp'
-import { adSlotCount, getActiveAdsForPublication } from '../../src/lib/publicationAds'
+import { adSlotCount, adsForSlots, getIssueAdSlots } from '../../src/lib/publicationAds'
 import { incrementAdImpressions } from '../../src/lib/adStats'
 import { SITE_URL } from '../../src/lib/env'
 
@@ -297,7 +297,7 @@ export async function seedIssuesAndSendDemo(
     overrideAccess: true,
   })
   const itemCount = (fullIssue.sections ?? []).reduce((n, s) => n + (s.items?.length ?? 0), 0)
-  const ads = await getActiveAdsForPublication(payload, usNewsPub.id, adSlotCount(itemCount))
+  const ads = adsForSlots(await getIssueAdSlots(payload, usNewsPub.id, adSlotCount(itemCount)))
   const html = renderIssueEmailHtml(fullIssue, usNewsPub, ads)
   await Promise.all(ads.map((ad) => incrementAdImpressions(payload, ad.id)))
   const client = getMailchimpClient(payload)

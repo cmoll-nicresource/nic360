@@ -3,7 +3,7 @@ import sharp from 'sharp'
 
 import { SITE_URL } from '@/lib/env'
 import { lexicalFromText, lexicalToPlainText } from '@/lib/lexical'
-import { getActiveAdsForPublication } from '@/lib/publicationAds'
+import { adChoiceIds, getIssueAdSlots, unresolvedAdSlotsMessage } from '@/lib/publicationAds'
 import type { PublicationAd, SummaryStory } from '@/payload-types'
 import { digestProblems, groupByHeading, type HeadingRef } from './digest'
 import { renderDigestPdf, type DigestInput } from './digestPdf'
@@ -65,7 +65,10 @@ export async function generateWeeklyDigest(payload: Payload, issueId: number) {
 
   const warnings: string[] = []
   if (stories.length < ids.length) warnings.push(`${ids.length - stories.length} deleted ${ids.length - stories.length === 1 ? 'story was' : 'stories were'} left out.`)
-  const [ad] = await getActiveAdsForPublication(payload, publication.id, 1)
+  const adSlots = await getIssueAdSlots(payload, publication.id, 1, adChoiceIds(issue.adChoices))
+  const unresolvedAd = unresolvedAdSlotsMessage(adSlots)
+  if (unresolvedAd) throw new DigestError(unresolvedAd)
+  const ad = adSlots[0]?.ad
   let adInput: DigestInput['ad'] = null
   if (ad) {
     const result = await adImage(ad)
