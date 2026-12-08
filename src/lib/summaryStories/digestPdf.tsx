@@ -10,13 +10,14 @@ import { Document, Font, Image, Link, Page, StyleSheet, Text, View, renderToBuff
 import React from 'react'
 
 import { htmlToPdfBlocks, type PdfRun } from './digest'
+import { namedSources, sourceLabel, storyDateLabel } from './storySource'
 
 export type DigestStory = {
   id: number
   headline: string
   bodyHtml: string
   sources: { name: string; url: string | null }[]
-  url: string | null
+  publishedAt: string | null
 }
 export type DigestInput = {
   title: string
@@ -119,6 +120,33 @@ export const digestAnchor = {
   story: (id: number) => `story-${id}`,
 }
 
+/** "Source: Reuters · Dec 7, 2026": the story's sources, then its date. */
+function SourceLine({ story }: { story: DigestStory }) {
+  const sources = namedSources(story.sources)
+  const label = sourceLabel(sources.length)
+  const date = storyDateLabel(story.publishedAt)
+  if (!label && !date) return null
+  return (
+    <Text style={s.source}>
+      {label ? `${label}: ` : null}
+      {sources.map((source, i) => (
+        <React.Fragment key={i}>
+          {i ? ', ' : null}
+          {source.url ? (
+            <Link src={source.url} style={s.link}>
+              {source.name}
+            </Link>
+          ) : (
+            source.name
+          )}
+        </React.Fragment>
+      ))}
+      {label && date ? '  ·  ' : null}
+      {date}
+    </Text>
+  )
+}
+
 export function digestDocument(input: DigestInput, pages: Map<string, number> = new Map()) {
   const logo = { data: fs.readFileSync(path.join(process.cwd(), 'public/logo.png')), format: 'png' as const }
   const page = (anchor: string) => (pages.has(anchor) ? String(pages.get(anchor)) : '')
@@ -191,27 +219,8 @@ export function digestDocument(input: DigestInput, pages: Map<string, number> = 
                   {story.headline}
                 </Text>
                 <StoryBody html={story.bodyHtml} />
-                {story.sources.map((source, i) => (
-                  <Text key={i} style={s.source}>
-                    Source:{' '}
-                    {source.url ? (
-                      <Link src={source.url} style={s.link}>
-                        {source.name}
-                      </Link>
-                    ) : (
-                      source.name
-                    )}
-                  </Text>
-                ))}
+                <SourceLine story={story} />
                 <Text style={s.storyEnd}>
-                  {story.url ? (
-                    <>
-                      <Link src={story.url} style={s.link}>
-                        Tobacco Reporter
-                      </Link>
-                      {'  ·  '}
-                    </>
-                  ) : null}
                   <Link src="#contents" style={s.link}>
                     Back to contents
                   </Link>

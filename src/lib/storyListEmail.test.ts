@@ -39,11 +39,11 @@ describe('Daily Executive Summary story lists', () => {
     expect(html.match(/<h2 /g)).toHaveLength(5)
   })
 
-  it('renders sources, the Tobacco Reporter link and escaped text', () => {
+  it('renders sources with the story date, no Tobacco Reporter reference, and escaped text', () => {
     const html = renderStoryListBody(issue, [])
-    expect(html).toContain('Source: <a href="https://www.reuters.com/x?a=1&amp;b=2"')
-    expect(html).toContain('<div>Source: Antara News Agency</div>')
-    expect(html).toContain('href="https://tobaccoreporter.com/story-1/"')
+    expect(html).toContain('>Sources: <a href="https://www.reuters.com/x?a=1&amp;b=2"')
+    expect(html).toContain('>Reuters</a>, Antara News Agency &nbsp;·&nbsp; Nov 18, 2026</div>')
+    expect(html).not.toMatch(/tobaccoreporter|Tobacco Reporter/i)
     expect(html).toContain('Story 1 &amp; more')
     expect(html).toContain('<p style="margin:0 0 12px;">Body of story 1.</p>')
   })
@@ -53,7 +53,13 @@ describe('Daily Executive Summary story lists', () => {
     const html = renderStoryListBody(unsafe, [])
     expect(html).not.toMatch(/script|onclick|javascript:/i)
     expect(html).not.toContain('<img')
-    expect(html).toContain('<div>Source: Bad</div>')
+    expect(html).toContain('>Source: Bad &nbsp;·&nbsp; Nov 18, 2026</div>')
+  })
+
+  it('shows the date alone when a story has no sources', () => {
+    const html = renderStoryListBody({ ...issue, stories: [story(1, { sources: [] })] } as PublicationIssue, [])
+    expect(html).toContain('>Nov 18, 2026</div>')
+    expect(html).not.toContain('Source')
   })
 
   it('ignores unpopulated story ids', () => {

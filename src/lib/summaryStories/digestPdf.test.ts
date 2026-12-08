@@ -24,7 +24,7 @@ it('renders linked contents with correct page numbers, the ad after the contents
             { name: `SOURCE-${id}`, url: `https://example.com/source-${id}` },
             { name: 'Antara News Agency', url: null },
           ],
-          url: `https://tobaccoreporter.com/story-${id}/`,
+          publishedAt: '2026-11-18T02:30:00.000Z',
         }
       }),
     })),
@@ -62,7 +62,10 @@ it('renders linked contents with correct page numbers, the ad after the contents
         expect(pages.get(anchor)).toBe(actual)
         expect(texts[actual - 1]).toContain(`HEADLINE-${story.id}`)
       }
-    expect(all).toContain('Source: Antara News Agency')
+    // Sources and the story date share one line; Tobacco Reporter is not mentioned or linked.
+    expect(all).toMatch(/Sources: SOURCE-1\s*,\s*Antara News Agency\s*·\s*Nov 17, 2026/)
+    expect(all).not.toContain('Tobacco Reporter')
+    expect(links.some((url) => url.includes('tobaccoreporter.com'))).toBe(false)
     expect(all).toContain('Māori')
     expect(links).toContain('https://nicotine360.org/api/ads/5/click')
     // The ad and contents sit before the first section.

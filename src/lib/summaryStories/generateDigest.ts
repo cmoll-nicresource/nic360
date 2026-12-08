@@ -83,7 +83,7 @@ export async function generateWeeklyDigest(payload: Payload, issueId: number) {
       headline: s.headline,
       bodyHtml: s.bodyHtml ?? '',
       sources: (s.sources ?? []).map((source) => ({ name: source.name, url: source.url ?? null })),
-      url: s.wordpress?.url ?? null,
+      publishedAt: s.publishedAt ?? null,
     })),
   }))
   const day = issue.issueDate.slice(0, 10)

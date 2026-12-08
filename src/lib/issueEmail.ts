@@ -7,6 +7,7 @@ import {
   publicationHttpUrl,
 } from '@/lib/publicationEdition'
 import { formatDate } from '@/lib/formatDate'
+import { namedSources, sourceLabel, storyDateLabel } from '@/lib/summaryStories/storySource'
 import { sentenceCase } from '@/lib/textCase'
 import type { Article, Publication, PublicationAd, PublicationIssue, SummaryStory } from '@/payload-types'
 import { sanitizeStoryHtml } from '@/lib/summaryStories/tobaccoReporter'
@@ -162,26 +163,18 @@ export function issueStories(issue: Pick<PublicationIssue, 'stories'>): SummaryS
 function renderStoryHtml(story: SummaryStory, index: number) {
   const image = story.image && typeof story.image === 'object' ? story.image : null
   const imageUrl = image?.url ? publicationHttpUrl(absolute(image.url)) : null
-  const sources = (story.sources || [])
-    .filter((source) => source.name?.trim())
-    .map((source) => {
-      const url = publicationHttpUrl(source.url)
-      return `<div>Source: ${url ? link(url, source.name) : escapeHtml(source.name)}</div>`
-    })
-    .join('')
-  const trUrl = publicationHttpUrl(story.wordpress?.url)
-  const foot = [
-    trUrl ? link(trUrl, 'Tobacco Reporter') : '',
-    story.publishedAt ? escapeHtml(formatDate(story.publishedAt)) : '',
-  ]
-    .filter(Boolean)
-    .join(' &nbsp;·&nbsp; ')
+  const sources = namedSources(story.sources).map((source) => {
+    const url = publicationHttpUrl(source.url)
+    return url ? link(url, source.name) : escapeHtml(source.name)
+  })
+  const label = sourceLabel(sources.length)
+  const date = escapeHtml(storyDateLabel(story.publishedAt))
+  const sourceLine = [label ? `${label}: ${sources.join(', ')}` : '', date].filter(Boolean).join(' &nbsp;·&nbsp; ')
   return `<table id="story-${index + 1}" role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="table-layout:fixed;"><tr><td style="padding:22px 0 24px;border-bottom:1px solid ${C.border};color:${C.ink};overflow-wrap:break-word;word-wrap:break-word;">
 <h2 style="font:700 22px/1.3 ${SERIF};color:${C.navy};margin:0 0 14px;">${escapeHtml(story.headline)}</h2>
 ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(image?.alt || '')}" width="616" border="0" style="display:block;width:100%;max-width:616px;height:auto;margin:0 0 16px;">` : ''}
 <div style="font:15px/1.7 ${SANS};color:${C.ink};">${styleEmailHtml(sanitizeStoryHtml(story.bodyHtml || ''))}</div>
-${sources ? `<div style="font:13px/1.7 ${SANS};color:${C.ink};margin-top:6px;">${sources}</div>` : ''}
-${foot ? `<div style="font:12px/1.6 ${SANS};color:${C.muted};margin-top:10px;">${foot}</div>` : ''}
+${sourceLine ? `<div style="font:13px/1.7 ${SANS};color:${C.ink};margin-top:6px;">${sourceLine}</div>` : ''}
 </td></tr></table>`
 }
 

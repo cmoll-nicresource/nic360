@@ -32,7 +32,7 @@ The WES (sent Fridays instead of a DES) is a PDF of the week's DES stories plus 
 5. Save the draft, then click **Generate PDF**. It is built from the saved draft and will not run while there are unsaved changes, while any story has no heading, or once the issue has been sent. The PDF is stored as a protected PDF file and attached to a new draft of the issue; if the summary is empty it is filled with a one-line count. Generating again makes a fresh PDF (older files are kept for earlier versions).
 6. Preview, test, publish and send as usual. The email is the summary, the ad and a download button, like other PDF reports.
 
-The PDF (`src/lib/summaryStories/digestPdf.tsx`): title and date, linked **Contents** with page numbers (headings and story headlines), the publication's rank-1 active ad after the contents (or the one chosen under **Ads in this issue** when several share rank 1) (linked through the normal ad click tracker), then each heading as a banner followed by its stories: headline, text (paragraphs, bold/italic, links, lists), "Source:" lines, and links to the Tobacco Reporter post and back to the contents. Running header, footer and "Page n of N" on every page. Page numbers come from rendering once, reading where each destination landed with pdf.js, and rendering again; the result is checked.
+The PDF (`src/lib/summaryStories/digestPdf.tsx`): title and date, linked **Contents** with page numbers (headings and story headlines), the publication's rank-1 active ad after the contents (or the one chosen under **Ads in this issue** when several share rank 1) (linked through the normal ad click tracker), then each heading as a banner followed by its stories: headline, text (paragraphs, bold/italic, links, lists), the same source-and-date line as the daily email, and a link back to the contents (no Tobacco Reporter link). Running header, footer and "Page n of N" on every page. Page numbers come from rendering once, reading where each destination landed with pdf.js, and rendering again; the result is checked.
 
 The ad image is fetched through the site (`SITE_URL`) and converted to PNG; if it cannot be loaded the PDF is generated without it and the editor is told. Under `next dev`, Payload's schema push loads drizzle-kit, which adds an enumerable `Array.prototype.random` that pdf.js rejects; the renderer makes such methods non-enumerable before using pdf.js.
 
@@ -56,7 +56,7 @@ A bare link uses its host as the name; a name with no link is kept as plain text
 - Body HTML, sanitized to paragraphs, line breaks, emphasis, lists, block quotes, h2–h4 and http(s)/mailto links. Classes, styles, scripts, iframes/embeds, figures and inline images are removed, as are empty paragraphs and the feed's "first appeared on Tobacco Reporter" line. Stored HTML is sanitized again whenever it is rendered.
 - The featured image, downloaded once (8 MB cap, one retry) into Media. If the download fails the story shows "Image not copied; Refresh to retry". Removing the image from the story sends it without one.
 
-Each story ends with its sources ("Source: …") and a link back to the Tobacco Reporter post.
+Each story ends with one line of its sources and the story's date (US Eastern), e.g. "Source: Reuters · Dec 7, 2026" ("Sources: A, B · …" for several; the date alone when there are none). Tobacco Reporter is not named or linked in the issue (changed 2026-12-08).
 
 ## Code
 
