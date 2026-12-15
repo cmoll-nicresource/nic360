@@ -4,7 +4,7 @@ import path from 'path'
 import type { Payload } from 'payload'
 import { publicationIssueTitle } from '../publicationIssueTitle'
 
-import { lexicalFromText } from '@/lib/lexical'
+import { lexicalFromParagraphs, lexicalFromText } from '@/lib/lexical'
 
 import type { Flow } from './columns'
 import { withTransaction } from './db'
@@ -232,11 +232,10 @@ async function generateReportIssue(
       ),
       issueDate: new Date(Date.UTC(yr, mo - 1, 1)).toISOString(),
       format: 'pdf-report',
-      summary: lexicalFromText(
-        report.notes.length > 0
-          ? `Generated with ${report.notes.length} data note(s) to review before sending.`
-          : "Generated from this month's Census trade data.",
-      ),
+      // buildReport refuses reports with open data notes, so the summary is always finished prose.
+      summary: report.summary?.length
+        ? lexicalFromParagraphs(report.summary)
+        : lexicalFromText("Generated from this month's Census trade data."),
       file: pdfFileId,
       _status: 'draft',
     },

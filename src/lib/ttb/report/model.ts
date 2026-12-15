@@ -25,4 +25,8 @@ export interface Section { landscape: boolean; header: string; blocks: Block[] }
 
 export interface Chapter { partNo: number; title: string; sections: Section[] }
 
-export interface Report { title: string; subtitle: string; chapters: Chapter[]; notes: string[] }
+export interface Report {
+  title: string; subtitle: string; chapters: Chapter[]; notes: string[];
+  /** Finished paragraphs for the issue's email/web summary (not printed in the PDF). */
+  summary?: string[];
+}

@@ -41,6 +41,7 @@ export function assertReportReady(report: Report): void {
     if (/\[\[|\]\]|\b(?:NaN|Infinity)\b/.test(text)) throw new Error(`Report contains unfinished or invalid text: ${text.slice(0, 160)}`)
   }
   check(report.title); check(report.subtitle)
+  for (const paragraph of report.summary ?? []) check(paragraph)
   for (const chapter of report.chapters) {
     check(chapter.title)
     for (const section of chapter.sections) {

@@ -20,6 +20,10 @@ The tobacco lead-in is removed entirely. All six parts use the generation date i
 
 Beta deployment `91d8d8ab-f28e-4697-a777-396382e32124` reached SUCCESS on October 15, 2026. A read-only check from the deployed app fetched both live sources and built all six chapters from beta's August 2026 facts, with six release lines dated October 15 and zero unresolved report notes. It created no PDF asset or issue and sent no email. Temporary SSH access was revoked and removed after verification. Regenerate the existing monthly draft to get the updated PDF.
 
+## Issue summary (email and web edition)
+
+The draft issue's **Summary** is what subscribers read in the email and on the web edition, above the PDF download button; it is not printed in the PDF. Since December 15, 2026 the generator writes it from the same figures Part 1 prints (`report/summary.ts`, built at the end of `buildReport` so the shared "over/nearly" wording rotation cannot change the PDF's text). It has four paragraphs: the month's tobacco industry trade surplus or deficit against the previous month, plus year to date against a year earlier (switches between surplus and deficit are named rather than given a percentage, and January has no separate year-to-date sentence); leaf-plus-product exports and general imports against the same month a year earlier; how much of the tobacco leaf tariff-rate quota had been filled as of the CBP release (or the manual period label); and the other five parts. Readiness checks cover the summary text. Editors can still rewrite it before sending. Earlier drafts kept the placeholder "Generated from this month's Census trade data."
+
 ## Automatic US trade introduction and linked contents
 
 The cover's six contents entries are internal PDF links to the measured chapter destinations. These work even when earlier chapters change page count; the PDF link regression checks actual GoTo actions and page destinations. A full August 2026 preview with the automated introduction has 120 pages; all six destinations and the cover/Part 1 layout were checked.

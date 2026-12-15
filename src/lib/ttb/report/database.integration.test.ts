@@ -88,6 +88,13 @@ describe.skipIf(process.env.TTB_INTEGRATION !== '1')('trade report against local
       }
     }
     expect(tables).toBeGreaterThan(100)
+
+    // The issue summary uses Part 1's figures and the CBP release.
+    expect(report.summary).toHaveLength(4)
+    expect(report.summary![0]).toMatch(/^In August 2026, the US tobacco industry recorded a trade (surplus|deficit) of /)
+    expect(report.summary![2]).toContain('CBP Commodity Status Report dated October 13, 2026')
+    expect(report.summary![3]).toContain('imports of smokers’ accessories')
+    if (process.env.TTB_PRINT_SUMMARY === '1') console.log(report.summary!.join('\n\n'))
   }, 20000)
 
   it('blocks first-time restore instructions when trade schemas already exist', async () => {

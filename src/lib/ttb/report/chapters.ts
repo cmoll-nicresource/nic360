@@ -17,6 +17,7 @@ import {
   money, monthName, pctParen, period, quantity, share, volValPhrase,
 } from "./format";
 import type { Block, Chapter, Report, Row, Section, Table } from "./model";
+import { type SummaryFigures, issueSummary } from "./summary";
 import {
   comparisons, deltaPair, isEmpty, noneSentence, pctFirstPair, topCountries, ytdTotals,
 } from "./text";
@@ -39,6 +40,8 @@ interface Ctx {
   inputs: Inputs;
   cache: Map<string, LineFigures[]>;
   releaseDate: string;
+  /** Collected by Part 1; turned into the issue summary after every chapter is built. */
+  summary?: Omit<SummaryFigures, "otherParts">;
 }
 
 const para = (text: string): Block => ({ kind: "para", text });
@@ -336,6 +339,13 @@ async function part1(ctx: Ctx): Promise<Chapter> {
       { text: fmtInt(r.quota - r.imported), align: "right" }, { text: r.quota ? ((r.imported / r.quota) * 100).toFixed(2) : "", align: "right" },
     ] }));
     const ti = t.rows.reduce((s, r) => s + r.imported, 0), tq = t.rows.reduce((s, r) => s + r.quota, 0);
+    ctx.summary = {
+      yr: ctx.yr, mo: ctx.mo,
+      balance: { month: bal, prevMonth: balPrev, ytd: total(ytd), prevYtd: total(ytdPrev) },
+      exports: { month: leafExp.valMo + prodExp.valMo, lastYear: leafExp.valPrevMo + prodExp.valPrevMo },
+      imports: { month: leafGen.valMo + prodGen.valMo, lastYear: leafGen.valPrevMo + prodGen.valPrevMo },
+      trq: { filled: ti, quota: tq, quotaYear: t.quotaYear, releaseDate: t.source?.releaseDate, periodLabel: t.periodLabel },
+    };
     rows.push({ bold: true, shade: true, cells: [{ text: "Total" }, { text: fmtInt(ti), align: "right" }, { text: fmtInt(tq), align: "right" }, { text: fmtInt(tq - ti), align: "right" }, { text: ((ti / tq) * 100).toFixed(2), align: "right" }] });
     blocks.push({ kind: "table", table: {
       header: [{ heading: true, cells: ["Country", "Cigarette Leaf Imported", `${t.quotaYear} Quota Level`, "Quantity Remaining", "% TRQ"].map((x, i) => ({ text: x, align: i ? "right" as const : "left" as const })) }],
@@ -760,7 +770,9 @@ export async function buildReport(c: pg.ClientBase, yr: number, mo: number, inpu
     ctx.p = period(yr, mo);
     chapters.push(await build(ctx));
   }
-  const report = { title: "US Tobacco Trade Barometer", subtitle: period(yr, mo).month, chapters, notes };
+  // Built last: the shared "over"/"nearly" wording rotation must not shift the PDF's text.
+  const summary = ctx.summary && issueSummary({ ...ctx.summary, otherParts: chapters.slice(1).map((ch) => ch.title) });
+  const report = { title: "US Tobacco Trade Barometer", subtitle: period(yr, mo).month, chapters, notes, summary };
   assertReportReady(report);
   return report;
 }
