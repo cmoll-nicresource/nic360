@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { describe, expect, it, vi } from 'vitest'
 import layout from './fixtures/cbp-tobacco-layout.json'
-import { cbpCandidateDates, cbpReportUrl, fetchLatestTrq, parseCbpPdf, parseTobaccoRows, type PdfText, type Trq } from './trq'
+import { CBP_LISTING_URL, cbpCandidateDates, cbpPostedDate, cbpReportUrl, cbpReportUrls, cbpSearchDates, parseCbpListing, fetchLatestTrq, fetchTrqForMonth, lastDayOfMonth, parseCbpPdf, parseTobaccoRows, type PdfText, type Trq } from './trq'
 import { resolveReportInputs } from './reportInputs'
 
 const date = '2026-10-13'
@@ -41,6 +41,15 @@ describe('CBP tobacco extraction', () => {
     expect(result.rows.find(r => r.country === 'Brazil')?.imported).toBe(5706248)
   })
 
+  it('reads the December 14 layout: smaller page, a wrapped "Effective Begin / Date" heading and a split printed date', async () => {
+    const result = await parseCbpPdf(raw('2026-12-14'), '2026-12-14', 'https://www.cbp.gov/sites/default/files/2026-12/commodity_status_report_weekly_dec_14_.pdf')
+    expect(result.source).toMatchObject({ releaseDate: '2026-12-14', quotaPeriod: '202701', effectiveBegin: '2026-09-13' })
+    expect(result.rows).toHaveLength(11)
+    expect(result.rows.find(r => r.country === 'Argentina')).toEqual({ country: 'Argentina', quota: 10750000, imported: 1501434 })
+    expect(result.rows.reduce((sum, r) => sum + r.quota, 0)).toBe(150700000)
+    expect(result.rows.reduce((sum, r) => sum + r.imported, 0)).toBeCloseTo(17012176.7, 2)
+  })
+
   it('accepts a posting up to seven days after the printed date and rejects anything else', () => {
     expect(parseTobaccoRows(fixture(), '2026-10-13').releaseDate).toBe(date)
     expect(parseTobaccoRows(fixture(), '2026-10-20').releaseDate).toBe(date)
@@ -57,7 +66,7 @@ describe('CBP tobacco extraction', () => {
     expect(() => parseTobaccoRows(malformed, date)).toThrow(/date not found/)
     const ambiguous = fixture()
     const printed = ambiguous[0].find(t => t.text === 'October 13, 2026')!
-    ambiguous[0].push({ ...printed, text: 'October 12, 2026' })
+    ambiguous[0].push({ ...printed, y: printed.y - 15, text: 'October 12, 2026' })
     expect(() => parseTobaccoRows(ambiguous, date)).toThrow(/2 candidates/)
   })
 
@@ -112,7 +121,7 @@ describe('CBP release lookup', () => {
     const fetcher = vi.fn(async (input: string | URL | Request) => String(input).includes('26_1013_') ? pdf() : missing())
     const parse = vi.fn().mockResolvedValue(expected)
     expect(await fetchLatestTrq(now, fetcher, parse)).toBe(expected)
-    expect(fetcher.mock.calls.map(([u]) => String(u))).toEqual(['2026-10-15', '2026-10-14', '2026-10-13'].map(cbpReportUrl))
+    expect(fetcher.mock.calls.map(([u]) => String(u))).toEqual([CBP_LISTING_URL, ...['2026-10-15', '2026-10-14', '2026-10-13'].flatMap(cbpReportUrls)])
     expect(parse.mock.calls[0][1]).toBe('2026-10-13')
   })
 
@@ -121,7 +130,7 @@ describe('CBP release lookup', () => {
     const parse = vi.fn().mockResolvedValue(expected)
     await fetchLatestTrq(new Date('2026-10-13T15:00:00Z'), fetcher, parse)
     expect(parse.mock.calls[0][1]).toBe('2026-10-05')
-    expect(fetcher.mock.calls).toHaveLength(9)
+    expect(fetcher.mock.calls).toHaveLength(1 + 9 * 3) // listing page, then three file names a day
   })
 
   it('crosses month/year boundaries, uses Eastern dates and never requests a future day', () => {
@@ -135,8 +144,8 @@ describe('CBP release lookup', () => {
 
   it('fails visibly after a bounded 14-day search', async () => {
     const fetcher = vi.fn(async () => missing())
-    await expect(fetchLatestTrq(now, fetcher)).rejects.toThrow(/last 14 days/)
-    expect(fetcher).toHaveBeenCalledTimes(14)
+    await expect(fetchLatestTrq(now, fetcher)).rejects.toThrow("dated on or before 2026-10-15 found (checked CBP's listing page and postings 2026-10-02 to 2026-10-15)")
+    expect(fetcher).toHaveBeenCalledTimes(1 + 14 * 3)
   })
 
   it.each([403, 500])('reports HTTP %s instead of silently selecting an older release', async status => {
@@ -172,5 +181,117 @@ describe('CBP release lookup', () => {
     const success = await resolveReportInputs({ usTrade }, 2026, 8, usLoader, trqLoader)
     expect(success.inputs.trq).toBe(expected)
     expect(success.notes).toEqual([])
+    expect(trqLoader).toHaveBeenCalledWith(2026, 8)
+  })
+})
+
+describe('CBP release matching the report month', () => {
+  const pdf = () => new Response('%PDF-fixture', { headers: { 'content-type': 'application/pdf' } })
+  const missing = () => new Response('', { status: 404 })
+  const generatedDec15 = new Date('2026-12-15T15:00:00Z')
+  const F = 'https://www.cbp.gov/sites/default/files'
+  /** Report file URL -> date printed on it; `listing` is what CBP's listing page links. */
+  const cbp = (files: Record<string, string>, listing: string[] = []) => {
+    const html = listing.map(u => `<a href="${u.replace('https://www.cbp.gov', '')}">Report</a>`).join('')
+    const fetcher = vi.fn(async (input: string | URL | Request) =>
+      String(input) === CBP_LISTING_URL ? new Response(`<html>${html}</html>`) : files[String(input)] ? pdf() : missing())
+    const parse = vi.fn(async (_bytes: Uint8Array, posted?: string, url?: string): Promise<Trq> => ({ ...expected, source: {
+      url: url!, releaseDate: files[url!], postedDate: posted, retrievedAt: '', sha256: '',
+      quotaId: '', quotaPeriod: '', effectiveBegin: '', effectiveEnd: '', excluded: [],
+    } }))
+    return { fetcher, parse }
+  }
+
+  it('finds the month end, including leap years and December', () => {
+    expect(lastDayOfMonth(2026, 9)).toBe('2026-09-30')
+    expect(lastDayOfMonth(2028, 2)).toBe('2028-02-29')
+    expect(lastDayOfMonth(2026, 12)).toBe('2026-12-31')
+  })
+
+  it('searches postings from a week after month end back 13 days before it', () => {
+    const dates = cbpSearchDates('2026-09-30', generatedDec15)
+    expect(dates[0]).toBe('2026-10-07')
+    expect(dates.at(-1)).toBe('2026-09-17')
+    expect(dates).toHaveLength(21)
+  })
+
+  it('never requests a posting later than today', () => {
+    const dates = cbpSearchDates('2026-12-31', generatedDec15)
+    expect(dates[0]).toBe('2026-12-15')
+    expect(dates).toHaveLength(14)
+  })
+
+  it('knows both CBP file-name styles and the dates they encode', () => {
+    expect(cbpReportUrls('2026-10-26')).toEqual([
+      `${F}/2026-10/26_1026_commodity_status_report.pdf`,
+      `${F}/2026-10/commodity_status_report_weekly_oct_26.pdf`,
+      `${F}/2026-10/commodity_status_report_weekly_oct_26_.pdf`,
+    ])
+    expect(cbpPostedDate(`${F}/2026-12/commodity_status_report_weekly_dec_14_.pdf`)).toBe('2026-12-14')
+    expect(cbpPostedDate(`${F}/2026-11/commodity_status_report_weekly_nov_2.pdf`)).toBe('2026-11-02')
+    expect(cbpPostedDate(`${F}/2027-01/commodity_status_report_weekly_dec_28.pdf`)).toBe('2026-12-28')
+    expect(cbpPostedDate(`${F}/2026-12/26_1208_commodity_status_report.pdf`)).toBe('2026-12-08')
+    expect(cbpPostedDate(`${F}/2026-12/26_1208_commodity_status_report_0.pdf`)).toBe('2026-12-08')
+    expect(cbpPostedDate(`${F}/2026-02/commodity_status_report_weekly_feb_30.pdf`)).toBeUndefined()
+    expect(cbpPostedDate(`${F}/2026-12/something_else.pdf`)).toBeUndefined()
+  })
+
+  it("reads the report links on CBP's listing page", () => {
+    const html = `<a href="/sites/default/files/2026-12/commodity_status_report_weekly_dec_14_.pdf">Dec 14</a>
+      <a href="https://www.cbp.gov/sites/default/files/2026-12/26_1208_commodity_status_report.pdf">Dec 8</a>
+      <a href="/sites/default/files/2026-02/tobacco_historical_fill_2022-2025_0.pdf">Other</a>
+      <a href="/sites/default/files/2026-12/26_1208_commodity_status_report.pdf">again</a>`
+    expect(parseCbpListing(html)).toEqual([
+      `${F}/2026-12/commodity_status_report_weekly_dec_14_.pdf`, `${F}/2026-12/26_1208_commodity_status_report.pdf`,
+    ])
+  })
+
+  it("takes the newest report from CBP's listing page even when its file name is irregular", async () => {
+    const dec14 = `${F}/2026-12/commodity_status_report_weekly_dec_14_.pdf`, dec8 = `${F}/2026-12/26_1208_commodity_status_report.pdf`
+    const { fetcher, parse } = cbp({ [dec14]: '2026-12-14', [dec8]: '2026-12-07' }, [dec14, dec8])
+    const trq = await fetchLatestTrq(generatedDec15, fetcher, parse)
+    expect(trq.source).toMatchObject({ url: dec14, releaseDate: '2026-12-14', postedDate: '2026-12-14' })
+  })
+
+  it('uses the last September report (Sept 28), skipping the October 5 report posted inside the window', async () => {
+    const files = { [cbpReportUrl('2026-10-05')]: '2026-10-05', [cbpReportUrl('2026-09-28')]: '2026-09-28', [cbpReportUrl('2026-09-21')]: '2026-09-21' }
+    const { fetcher, parse } = cbp(files, [`${F}/2026-12/26_1208_commodity_status_report.pdf`])
+    const trq = await fetchTrqForMonth(2026, 9, generatedDec15, fetcher, parse)
+    expect(trq.source?.releaseDate).toBe('2026-09-28')
+    // The listing's December report is skipped without downloading: its name dates it after the window.
+    expect(parse.mock.calls.map(c => c[1])).toEqual(['2026-10-05', '2026-09-28'])
+  })
+
+  it('finds late-October reports that only exist under the weekly_oct_26 file name', async () => {
+    const files = { [`${F}/2026-11/commodity_status_report_weekly_nov_2.pdf`]: '2026-11-02', [`${F}/2026-10/commodity_status_report_weekly_oct_26.pdf`]: '2026-10-26' }
+    const { fetcher, parse } = cbp(files)
+    const trq = await fetchTrqForMonth(2026, 10, generatedDec15, fetcher, parse)
+    expect(trq.source).toMatchObject({ releaseDate: '2026-10-26', postedDate: '2026-10-26' })
+  })
+
+  it('accepts a month-end report that CBP posted the following month', async () => {
+    const { fetcher, parse } = cbp({ [cbpReportUrl('2026-10-06')]: '2026-10-05', [cbpReportUrl('2026-10-01')]: '2026-09-28' })
+    const trq = await fetchTrqForMonth(2026, 9, generatedDec15, fetcher, parse)
+    expect(trq.source).toMatchObject({ releaseDate: '2026-09-28', postedDate: '2026-10-01' })
+  })
+
+  it("still searches file names when CBP's listing page is unavailable", async () => {
+    const { parse } = cbp({ [cbpReportUrl('2026-09-28')]: '2026-09-28' })
+    const fetcher = vi.fn(async (input: string | URL | Request) => {
+      if (String(input) === CBP_LISTING_URL) throw new Error('listing timed out')
+      return String(input) === cbpReportUrl('2026-09-28') ? pdf() : missing()
+    })
+    expect((await fetchTrqForMonth(2026, 9, generatedDec15, fetcher, parse)).source?.releaseDate).toBe('2026-09-28')
+  })
+
+  it('fails visibly when no report in the window is printed on or before month end', async () => {
+    const { fetcher, parse } = cbp({ [cbpReportUrl('2026-10-05')]: '2026-10-05' })
+    await expect(fetchTrqForMonth(2026, 9, generatedDec15, fetcher, parse)).rejects.toThrow('dated on or before 2026-09-30 found')
+  })
+
+  it('parses a real report found without a dated file name', async () => {
+    const url = `${F}/2026-12/example.pdf`
+    const trq = await parseCbpPdf(raw('2026-12-08'), undefined, url)
+    expect(trq.source).toMatchObject({ url, releaseDate: '2026-12-07', postedDate: undefined })
   })
 })

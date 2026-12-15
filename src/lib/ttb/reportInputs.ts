@@ -1,13 +1,14 @@
 import type { Inputs } from './report/chapters'
 import { fetchUsTrade } from './usTrade'
-import { fetchLatestTrq } from './trq'
+import { type Trq, fetchTrqForMonth } from './trq'
 
 /** Network enrichment stays outside buildReport and its database snapshot. */
-export async function resolveReportInputs(inputs: Inputs, yr: number, mo: number, load = fetchUsTrade, loadTrq = fetchLatestTrq): Promise<{ inputs: Inputs; notes: string[] }> {
+export async function resolveReportInputs(inputs: Inputs, yr: number, mo: number, load = fetchUsTrade, loadTrq: (yr: number, mo: number) => Promise<Trq> = fetchTrqForMonth): Promise<{ inputs: Inputs; notes: string[] }> {
   if (inputs.usTrade && inputs.trq) return { inputs, notes: [] }
   const [us, trq] = await Promise.allSettled([
     inputs.usTrade ? Promise.resolve(inputs.usTrade) : load(yr, mo),
-    inputs.trq ? Promise.resolve(inputs.trq) : loadTrq(),
+    // The CBP week that matches the report month, not the newest release.
+    inputs.trq ? Promise.resolve(inputs.trq) : loadTrq(yr, mo),
   ])
   const resolved = { ...inputs }
   const notes: string[] = []

@@ -11,18 +11,81 @@ const DAY = 86400000
 const iso = (date: Date) => date.toISOString().slice(0, 10)
 const displayDate = (date: string) => new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`))
 
-/** Use the publication day's US Eastern calendar date, independent of server TZ. */
-export function cbpCandidateDates(now = new Date()): string[] {
+/** Today's US Eastern calendar date, independent of server TZ. */
+function easternToday(now: Date): string {
   const today = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'America/New_York' }).format(now)
-  const end = new Date(`${today}T00:00:00Z`).getTime()
-  if (!Number.isFinite(end)) throw new Error('Invalid CBP lookup date')
-  // Every calendar day: Monday is usual, but holiday releases may move.
-  return Array.from({ length: 14 }, (_, i) => iso(new Date(end - i * DAY)))
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(today)) throw new Error('Invalid CBP lookup date')
+  return today
+}
+const addDays = (date: string, n: number) => iso(new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY))
+
+/** Last calendar day of a report month, e.g. 2026-09-30. */
+export const lastDayOfMonth = (yr: number, mo: number) => iso(new Date(Date.UTC(yr, mo, 0)))
+
+/**
+ * URL (posting) dates to try, newest first, for a release printed on or before `through`:
+ * every calendar day from 13 days before `through` (Monday is usual, but holiday releases
+ * move) to a week after it (CBP sometimes posts late), never past today in US Eastern.
+ */
+export function cbpSearchDates(through: string, now = new Date()): string[] {
+  if (!/^20\d{2}-\d{2}-\d{2}$/.test(through) || addDays(through, 0) !== through) throw new Error('Invalid CBP lookup date')
+  const today = easternToday(now)
+  const newest = [addDays(through, MAX_POSTING_LAG_DAYS), today].sort()[0]
+  const oldest = addDays([through, today].sort()[0], -13)
+  const dates: string[] = []
+  for (let d = newest; d >= oldest; d = addDays(d, -1)) dates.push(d)
+  return dates
+}
+
+/** The last 14 US Eastern calendar dates, newest first. */
+export const cbpCandidateDates = (now = new Date()): string[] => cbpSearchDates(easternToday(now), now)
+
+const CBP_FILES = 'https://www.cbp.gov/sites/default/files'
+/** Lists the current weekly report and the four before it, whatever their file names. */
+export const CBP_LISTING_URL = 'https://www.cbp.gov/document/report/commodity-status-report'
+const ABBR = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const pad = (n: number | string) => String(n).padStart(2, '0')
+const validDate = (date: string) => {
+  const t = Date.parse(`${date}T00:00:00Z`)
+  return /^20\d{2}-\d{2}-\d{2}$/.test(date) && Number.isFinite(t) && iso(new Date(t)) === date
 }
 
 export function cbpReportUrl(date: string): string {
-  if (!/^20\d{2}-\d{2}-\d{2}$/.test(date) || iso(new Date(`${date}T00:00:00Z`)) !== date) throw new Error('Invalid CBP release date')
-  return `https://www.cbp.gov/sites/default/files/${date.slice(0, 7)}/${date.slice(2, 4)}_${date.slice(5, 7)}${date.slice(8, 10)}_commodity_status_report.pdf`
+  if (!validDate(date)) throw new Error('Invalid CBP release date')
+  return `${CBP_FILES}/${date.slice(0, 7)}/${date.slice(2, 4)}_${date.slice(5, 7)}${date.slice(8, 10)}_commodity_status_report.pdf`
+}
+
+/**
+ * Every file name CBP has used for a weekly report posted on `date`: "26_1208_commodity_status_report.pdf"
+ * and, in some weeks, "commodity_status_report_weekly_oct_26.pdf" or "…_weekly_dec_14_.pdf".
+ */
+export function cbpReportUrls(date: string): string[] {
+  const primary = cbpReportUrl(date)
+  const stem = `${CBP_FILES}/${date.slice(0, 7)}/commodity_status_report_weekly_${ABBR[Number(date.slice(5, 7)) - 1]}_${Number(date.slice(8, 10))}`
+  return [primary, `${stem}.pdf`, `${stem}_.pdf`]
+}
+
+/** The posting date a CBP file name encodes, when it follows a known pattern. */
+export function cbpPostedDate(url: string): string | undefined {
+  const numeric = /\/\d{4}-\d{2}\/(\d{2})_(\d{2})(\d{2})_commodity_status_report(?:_\d+)?\.pdf$/i.exec(url)
+  if (numeric) {
+    const date = `20${numeric[1]}-${numeric[2]}-${numeric[3]}`
+    return validDate(date) ? date : undefined
+  }
+  const named = /\/(\d{4})-(\d{2})\/commodity_status_report_weekly_([a-z]{3})_(\d{1,2})_?(?:_\d+)?\.pdf$/i.exec(url)
+  if (!named) return undefined
+  const mo = ABBR.indexOf(named[3].toLowerCase()) + 1
+  if (!mo) return undefined
+  // The folder is the upload month: a late-December report can sit in January's folder.
+  const date = `${Number(named[1]) - (mo > Number(named[2]) ? 1 : 0)}-${pad(mo)}-${pad(named[4])}`
+  return validDate(date) ? date : undefined
+}
+
+/** Weekly report PDF links on CBP's listing page, in page order. */
+export function parseCbpListing(html: string): string[] {
+  const links = [...html.matchAll(/href="(?:https:\/\/www\.cbp\.gov)?(\/sites\/default\/files\/\d{4}-\d{2}\/[^"?#]*commodity_status_report[^"?#]*\.pdf)"/gi)]
+    .map(m => `https://www.cbp.gov${m[1]}`)
+  return [...new Set(links)]
 }
 
 function sourceDate(value: string): string {
@@ -48,35 +111,72 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 /** CBP may post a report a day or more after the date printed on it. */
 const MAX_POSTING_LAG_DAYS = 7
 
-/** The report's own date, printed beside its title, e.g. "December 7, 2026". */
+/**
+ * The report's own date, printed beside its title, e.g. "December 7, 2026". PDF text may split it
+ * ("December 14," then "2026"), so each line near the title is joined before matching.
+ */
 export function reportDate(header: PdfText[]): string {
   const titles = header.filter(t => t.text === 'Commodity Status Report')
   if (titles.length !== 1) throw new Error('CBP report title not found')
-  const found = new Set(header.filter(t => Math.abs(t.y - titles[0].y) < 40).flatMap(t => {
-    const m = /^([A-Z][a-z]+) (\d{1,2}), (20\d{2})$/.exec(t.text)
+  const near = header.filter(t => Math.abs(t.y - titles[0].y) < 40 && t !== titles[0])
+  const lines: PdfText[][] = []
+  for (const t of near) {
+    const line = lines.find(l => Math.abs(l[0].y - t.y) < 1)
+    if (line) line.push(t)
+    else lines.push([t])
+  }
+  const found = new Set(lines.flatMap(line => {
+    const text = line.sort((a, b) => a.x - b.x).map(t => t.text).join(' ').replace(/\s+/g, ' ').trim()
+    const m = /^([A-Z][a-z]+) (\d{1,2}), (20\d{2})$/.exec(text)
     const month = m ? MONTHS.indexOf(m[1]) + 1 : 0
     if (!m || !month) return []
     const date = `${m[3]}-${String(month).padStart(2, '0')}-${m[2].padStart(2, '0')}`
-    const parsed = new Date(`${date}T00:00:00Z`)
-    return Number.isFinite(parsed.getTime()) && iso(parsed) === date ? [date] : []
+    return validDate(date) ? [date] : []
   }))
   if (found.size !== 1) throw new Error(`CBP report date not found beside its title (${found.size} candidates)`)
   return [...found][0]
 }
 
-/** Read columns by their PDF header positions, never by whitespace alone. `postedDate` is the date in the report's URL. */
-export function parseTobaccoRows(pages: PdfText[][], postedDate: string): Omit<Trq, 'source'> & { releaseDate: string; quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] } {
+/** Each column's full heading, spaces removed, since CBP wraps headings differently from week to week. */
+const COLUMNS = ['Quota/License ID Number', 'Quota/License Commodity Description', 'Quota/License Country Name', 'Quota/License Region Code',
+  'Quota Period', 'Quota Region/Country Effective Begin Date', 'Quota Region/Country Effective End Date',
+  'Quota Region/Country Minimum Access Quantity', 'Quota Region/Country Maximum Quantity', 'Quota/License UOM Code',
+  'Quota/License Allocated Quantity', 'Quota Region/Country Percent Filled', 'Quota Region/Country Status Code',
+  'Quota Region/Country Status Date'].map(c => c.replace(/\s+/g, ''))
+
+/**
+ * Column start positions. Every heading is left-aligned and ends on the same bottom line (the one with
+ * "Number"); its earlier lines sit directly above at the same x. Stacking them top to bottom gives the
+ * full heading regardless of where it wraps or the page's scale.
+ */
+function tableColumns(header: PdfText[]): number[] {
+  const ids = header.filter(t => t.text === 'Quota/License ID')
+  if (ids.length !== 1) throw new Error('CBP table header changed: Quota/License ID')
+  const number = header.find(t => t.text === 'Number' && Math.abs(t.x - ids[0].x) < 1 && t.y < ids[0].y)
+  if (!number) throw new Error('CBP table header changed: Number')
+  // The heading block is a few lines tall; the report title sits well above it.
+  const lineGap = ids[0].y - number.y
+  const bottom = header.filter(t => Math.abs(t.y - number.y) < 1).sort((a, b) => a.x - b.x)
+  const headings = bottom.map(b => header
+    .filter(t => Math.abs(t.x - b.x) < 1 && t.y > b.y - 1 && t.y < b.y + lineGap * 6)
+    .sort((a, c) => c.y - a.y).map(t => t.text).join('').replace(/\s+/g, ''))
+  COLUMNS.forEach((expected, i) => {
+    if (headings[i] !== expected) throw new Error(`CBP table header changed: expected "${expected}", found "${headings[i] ?? 'nothing'}"`)
+  })
+  if (headings.length !== COLUMNS.length) throw new Error(`CBP table header changed: ${headings.length} columns`)
+  return bottom.map(t => t.x)
+}
+
+/**
+ * Read columns by their PDF header positions, never by whitespace alone. `postedDate` is the date in the
+ * report's file name, when it has one; the printed date must then fall up to a week before it.
+ */
+export function parseTobaccoRows(pages: PdfText[][], postedDate?: string): Omit<Trq, 'source'> & { releaseDate: string; quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] } {
   const header = pages[0] ?? []
   const releaseDate = reportDate(header)
-  const lag = (Date.parse(`${postedDate}T00:00:00Z`) - Date.parse(`${releaseDate}T00:00:00Z`)) / DAY
+  const lag = postedDate === undefined ? 0 : (Date.parse(`${postedDate}T00:00:00Z`) - Date.parse(`${releaseDate}T00:00:00Z`)) / DAY
   if (!(lag >= 0 && lag <= MAX_POSTING_LAG_DAYS)) throw new Error(`CBP report dated ${releaseDate} does not fit its ${postedDate} posting (allowed: up to ${MAX_POSTING_LAG_DAYS} days earlier)`)
-  const labels = ['Quota/License ID', 'Quota/License Commodity', 'Country Name', 'Region Code', 'Quota Period', 'Effective Begin Date', 'Effective End Date', 'Access', 'Maximum', 'e UOM Code', 'Allocated', 'Filled', 'Code', 'Status Date']
-  const starts = labels.map(label => {
-    const matches = header.filter(t => t.text === label)
-    if (matches.length !== 1) throw new Error(`CBP table header changed: ${label}`)
-    return matches[0].x
-  })
-  if (starts.some((x, i) => i > 0 && x <= starts[i - 1])) throw new Error('CBP table columns are out of order')
+  const starts = tableColumns(header)
   const records: string[][] = []
   for (const page of pages) {
     for (const anchor of page.filter(t => t.x >= starts[0] - 1 && t.x < starts[1] - 1 && /^24[A-Z0-9]+$/.test(t.text))) {
@@ -110,7 +210,8 @@ export function parseTobaccoRows(pages: PdfText[][], postedDate: string): Omit<T
     quotaYear: `${effectiveBegin.slice(0, 4)}/${effectiveEnd.slice(0, 4)}`, rows, releaseDate, quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded }
 }
 
-export async function parseCbpPdf(bytes: Uint8Array, postedDate: string): Promise<Trq> {
+export async function parseCbpPdf(bytes: Uint8Array, postedDate?: string, url = postedDate && cbpReportUrl(postedDate)): Promise<Trq> {
+  if (!url) throw new Error('CBP report source URL is required')
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const task = getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, stopAtErrors: true })
   try {
@@ -122,7 +223,7 @@ export async function parseCbpPdf(bytes: Uint8Array, postedDate: string): Promis
       pages.push(content.items.flatMap(t => 'str' in t && t.str.trim() ? [{ text: t.str.trim(), x: t.transform[4], y: t.transform[5] }] : []))
     }
     const { releaseDate, quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded, ...result } = parseTobaccoRows(pages, postedDate)
-    return { ...result, source: { url: cbpReportUrl(postedDate), releaseDate, postedDate, retrievedAt: new Date().toISOString(), sha256: createHash('sha256').update(bytes).digest('hex'), quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded } }
+    return { ...result, source: { url, releaseDate, postedDate, retrievedAt: new Date().toISOString(), sha256: createHash('sha256').update(bytes).digest('hex'), quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded } }
   } finally {
     await task.destroy()
   }
@@ -149,28 +250,70 @@ async function readPdf(response: Response): Promise<Uint8Array> {
   return data
 }
 
-/** Bounded date lookup supports holiday shifts, month/year rollover and unpublished weeks. */
-export async function fetchLatestTrq(now = new Date(), fetcher: typeof fetch = fetch, parse = parseCbpPdf): Promise<Trq> {
-  const dates = cbpCandidateDates(now)
-  // Small batches keep latency bounded without hitting CBP with fourteen requests at once.
-  const deadline = Date.now() + 25000
-  for (let i = 0; i < dates.length; i += 3) {
-    const batch = dates.slice(i, i + 3)
-    const results = await Promise.allSettled(batch.map(async date => {
-      const remaining = deadline - Date.now()
-      if (remaining <= 0) throw new Error('CBP release lookup timed out')
-      const response = await fetcher(cbpReportUrl(date), { cache: 'no-store', signal: AbortSignal.timeout(Math.min(5000, remaining)), redirect: 'error' })
-      if ([404, 410].includes(response.status)) { await response.body?.cancel(); return null }
-      if (!response.ok) { await response.body?.cancel(); throw new Error(`CBP request failed (${response.status}) for ${date}`) }
-      return readPdf(response)
-    }))
+/**
+ * The newest CBP release whose printed date is on or before `through`. A bounded date lookup
+ * supports holiday shifts, late postings, month/year rollover and unpublished weeks.
+ */
+export async function fetchTrqThrough(through: string, now = new Date(), fetcher: typeof fetch = fetch, parse = parseCbpPdf): Promise<Trq> {
+  const dates = cbpSearchDates(through, now)
+  const deadline = Date.now() + 45000
+  const get = async (url: string) => {
+    const remaining = deadline - Date.now()
+    if (remaining <= 0) throw new Error('CBP release lookup timed out')
+    return fetcher(url, { cache: 'no-store', signal: AbortSignal.timeout(Math.min(5000, remaining)), redirect: 'error' })
+  }
+  const download = async (url: string): Promise<Uint8Array | null> => {
+    const response = await get(url)
+    if ([404, 410].includes(response.status)) { await response.body?.cancel(); return null }
+    if (!response.ok) { await response.body?.cancel(); throw new Error(`CBP request failed (${response.status}) for ${url}`) }
+    return readPdf(response)
+  }
+  // Posted inside the window but printed after `through`: that report belongs to a later week.
+  const fits = (trq: Trq) => !trq.source || trq.source.releaseDate <= through
+  const latestPosting = dates[0]
+
+  // 1. CBP's listing page links its five newest reports, whatever their file names. It is a
+  //    convenience: if it cannot be read, the known file-name patterns below still apply.
+  let listed: string[] = []
+  try {
+    const response = await get(CBP_LISTING_URL)
+    if (response.ok) listed = parseCbpListing(await response.text())
+    else await response.body?.cancel()
+  } catch { listed = [] }
+  let best: Trq | undefined
+  for (const url of listed) {
+    const posted = cbpPostedDate(url)
+    if (posted && posted > latestPosting) continue // certainly a later week; skip the download
+    const bytes = await download(url)
+    if (!bytes) continue
+    const trq = await parse(bytes, posted, url)
+    if (fits(trq) && (!best || trq.source!.releaseDate > best.source!.releaseDate)) best = trq
+  }
+  // The listing holds consecutive weeks, so a fitting report there is the newest that fits.
+  if (best) return best
+
+  // 2. Older weeks: try each known file name for every posting date, newest first.
+  const tried = new Set(listed)
+  for (const date of dates) {
+    const urls = cbpReportUrls(date).filter(url => !tried.has(url))
+    const results = await Promise.allSettled(urls.map(download))
     for (let j = 0; j < results.length; j++) {
       const result = results[j]
       // Do not silently substitute an older release when a newer request is blocked,
       // times out, or returns an invalid PDF. Report a reviewable source failure.
       if (result.status === 'rejected') throw result.reason
-      if (result.value) return parse(result.value, batch[j])
+      if (!result.value) continue
+      const trq = await parse(result.value, date, urls[j])
+      if (fits(trq)) return trq
     }
   }
-  throw new Error('No CBP commodity status PDF found in the last 14 days')
+  throw new Error(`No CBP Commodity Status Report dated on or before ${through} found (checked CBP's listing page and postings ${dates.at(-1)} to ${dates[0]})`)
 }
+
+/** The weekly release that matches a report month: the last one printed on or before its final day. */
+export const fetchTrqForMonth = (yr: number, mo: number, now = new Date(), fetcher: typeof fetch = fetch, parse = parseCbpPdf) =>
+  fetchTrqThrough(lastDayOfMonth(yr, mo), now, fetcher, parse)
+
+/** The newest release available today. */
+export const fetchLatestTrq = (now = new Date(), fetcher: typeof fetch = fetch, parse = parseCbpPdf) =>
+  fetchTrqThrough(easternToday(now), now, fetcher, parse)
