@@ -62,7 +62,7 @@ export function TradeReportsView(props: AdminViewServerProps) {
               Existing months are replaced after confirmation. Each successful run creates a new
               draft for review.
             </p>
-            <Link href="/admin/collections/publication-issues">Review publication issues →</Link>
+            <Link href="/admin/collections/publication-issues?sort=-createdAt">Newest issues first →</Link>
           </aside>
         </div>
       </WorkspacePage>

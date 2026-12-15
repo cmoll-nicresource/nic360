@@ -173,11 +173,17 @@ export function TradeImportWizard() {
             <p>Done. {result.loaded.map((r) => `${r.flow} ${r.yr}-${String(r.mo).padStart(2, '0')}: ${r.rows} rows`).join('; ')}</p>
             {result.issuesCreated.length > 0 ? (
               <p>
-                Draft issue created — review it in{' '}
-                <a href="/admin/collections/publication-issues" target="_blank" rel="noreferrer">
-                  the admin
-                </a>{' '}
-                before sending.
+                Draft issue created:{' '}
+                {result.issuesCreated.map((id, i) => (
+                  <span key={id}>
+                    {i > 0 ? ', ' : ''}
+                    <a href={`/admin/collections/publication-issues/${id}`} target="_blank" rel="noreferrer">
+                      open the draft{result.issuesCreated.length > 1 ? ` #${id}` : ''}
+                    </a>
+                  </span>
+                ))}
+                . Review it before sending. It is dated to the report month, so in the issue list it sorts below
+                newer issues.
               </p>
             ) : (
               <p className="muted">No report issue was created — check trade-import-runs for why.</p>
