@@ -31,6 +31,36 @@ describe('CBP tobacco extraction', () => {
     expect(result.rows.find(r => r.country === 'Argentina')?.imported).toBe(0)
   })
 
+  it('takes the release date from the PDF when CBP posts it a day late (December 7 report at a 26_1208 URL)', async () => {
+    const result = await parseCbpPdf(raw('2026-12-08'), '2026-12-08')
+    expect(result.source).toMatchObject({ releaseDate: '2026-12-07', postedDate: '2026-12-08', quotaPeriod: '202701', url: cbpReportUrl('2026-12-08') })
+    expect(result.periodLabel).toBe('September 13, 2026 through December 7, 2026 (CBP release date)')
+    expect(result.rows).toHaveLength(11)
+    expect(result.rows.reduce((sum, r) => sum + r.quota, 0)).toBe(150700000)
+    expect(result.rows.reduce((sum, r) => sum + r.imported, 0)).toBeCloseTo(15285326.12, 2)
+    expect(result.rows.find(r => r.country === 'Brazil')?.imported).toBe(5706248)
+  })
+
+  it('accepts a posting up to seven days after the printed date and rejects anything else', () => {
+    expect(parseTobaccoRows(fixture(), '2026-10-13').releaseDate).toBe(date)
+    expect(parseTobaccoRows(fixture(), '2026-10-20').releaseDate).toBe(date)
+    expect(() => parseTobaccoRows(fixture(), '2026-10-21')).toThrow(/does not fit its 2026-10-21 posting/)
+    expect(() => parseTobaccoRows(fixture(), '2026-10-12')).toThrow(/does not fit/)
+  })
+
+  it('rejects a missing, malformed or ambiguous printed report date', () => {
+    const missing = fixture()
+    missing[0] = missing[0].filter(t => t.text !== 'October 13, 2026')
+    expect(() => parseTobaccoRows(missing, date)).toThrow(/date not found/)
+    const malformed = fixture()
+    malformed[0].find(t => t.text === 'October 13, 2026')!.text = 'October 32, 2026'
+    expect(() => parseTobaccoRows(malformed, date)).toThrow(/date not found/)
+    const ambiguous = fixture()
+    const printed = ambiguous[0].find(t => t.text === 'October 13, 2026')!
+    ambiguous[0].push({ ...printed, text: 'October 12, 2026' })
+    expect(() => parseTobaccoRows(ambiguous, date)).toThrow(/2 candidates/)
+  })
+
   function editRow(pages: PdfText[][], country: string, text: string, change: string) {
     const p = pages.find(p => p.some(t => t.text === country && t.x > 350 && t.x < 440))!
     const anchor = p.find(t => t.text === country && t.x > 350 && t.x < 440)!
@@ -56,12 +86,12 @@ describe('CBP tobacco extraction', () => {
     expect(() => parseTobaccoRows(pages, date)).toThrow()
   })
 
-  it('rejects partial tables, duplicated countries and mismatched release dates', () => {
+  it('rejects partial tables, duplicated countries and a report dated after its posting', () => {
     const pages = fixture()
     editRow(pages, 'BRAZIL', 'BRAZIL', 'ARGENTINA')
     expect(() => parseTobaccoRows(pages, date)).toThrow(/duplicate/)
     expect(() => parseTobaccoRows(fixture().slice(0, 3), date)).toThrow(/found 0/)
-    expect(() => parseTobaccoRows(fixture(), '2026-10-05')).toThrow(/date/)
+    expect(() => parseTobaccoRows(fixture(), '2026-10-05')).toThrow(/does not fit/)
   })
 
   it('rejects missing headers and changed exclusions', () => {

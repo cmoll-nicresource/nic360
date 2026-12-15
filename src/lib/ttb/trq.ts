@@ -4,7 +4,7 @@ export interface Trq {
   periodLabel: string
   quotaYear: string
   rows: { country: string; imported: number; quota: number }[]
-  source?: { url: string; releaseDate: string; retrievedAt: string; sha256: string; quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] }
+  source?: { url: string; releaseDate: string; postedDate?: string; retrievedAt: string; sha256: string; quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] }
 }
 export interface PdfText { text: string; x: number; y: number }
 const DAY = 86400000
@@ -44,10 +44,32 @@ function measure(value: string, dashIsZero = false): number {
 const EXPECTED = ['ARGENTINA', 'BRAZIL', 'CANADA', 'CHILE', 'GUATEMALA', 'ISRAEL', 'MALAWI', 'MEXICO', 'PHILIPPINES', 'THAILAND', 'UNITED KINGDOM', 'ZIMBABWE', 'EUROC', 'OTHR']
 const EXCLUDED = ['CANADA', 'ISRAEL', 'MEXICO']
 
-/** Read columns by their PDF header positions, never by whitespace alone. */
-export function parseTobaccoRows(pages: PdfText[][], releaseDate: string): Omit<Trq, 'source'> & { quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] } {
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+/** CBP may post a report a day or more after the date printed on it. */
+const MAX_POSTING_LAG_DAYS = 7
+
+/** The report's own date, printed beside its title, e.g. "December 7, 2026". */
+export function reportDate(header: PdfText[]): string {
+  const titles = header.filter(t => t.text === 'Commodity Status Report')
+  if (titles.length !== 1) throw new Error('CBP report title not found')
+  const found = new Set(header.filter(t => Math.abs(t.y - titles[0].y) < 40).flatMap(t => {
+    const m = /^([A-Z][a-z]+) (\d{1,2}), (20\d{2})$/.exec(t.text)
+    const month = m ? MONTHS.indexOf(m[1]) + 1 : 0
+    if (!m || !month) return []
+    const date = `${m[3]}-${String(month).padStart(2, '0')}-${m[2].padStart(2, '0')}`
+    const parsed = new Date(`${date}T00:00:00Z`)
+    return Number.isFinite(parsed.getTime()) && iso(parsed) === date ? [date] : []
+  }))
+  if (found.size !== 1) throw new Error(`CBP report date not found beside its title (${found.size} candidates)`)
+  return [...found][0]
+}
+
+/** Read columns by their PDF header positions, never by whitespace alone. `postedDate` is the date in the report's URL. */
+export function parseTobaccoRows(pages: PdfText[][], postedDate: string): Omit<Trq, 'source'> & { releaseDate: string; quotaId: string; quotaPeriod: string; effectiveBegin: string; effectiveEnd: string; excluded: string[] } {
   const header = pages[0] ?? []
-  if (!header.some(t => t.text === 'Commodity Status Report') || !header.some(t => t.text === displayDate(releaseDate))) throw new Error('CBP report title/date does not match its URL')
+  const releaseDate = reportDate(header)
+  const lag = (Date.parse(`${postedDate}T00:00:00Z`) - Date.parse(`${releaseDate}T00:00:00Z`)) / DAY
+  if (!(lag >= 0 && lag <= MAX_POSTING_LAG_DAYS)) throw new Error(`CBP report dated ${releaseDate} does not fit its ${postedDate} posting (allowed: up to ${MAX_POSTING_LAG_DAYS} days earlier)`)
   const labels = ['Quota/License ID', 'Quota/License Commodity', 'Country Name', 'Region Code', 'Quota Period', 'Effective Begin Date', 'Effective End Date', 'Access', 'Maximum', 'e UOM Code', 'Allocated', 'Filled', 'Code', 'Status Date']
   const starts = labels.map(label => {
     const matches = header.filter(t => t.text === label)
@@ -85,10 +107,10 @@ export function parseTobaccoRows(pages: PdfText[][], releaseDate: string): Omit<
     rows.push({ country, quota, imported })
   }
   return { periodLabel: `${displayDate(effectiveBegin)} through ${displayDate(releaseDate)} (CBP release date)`,
-    quotaYear: `${effectiveBegin.slice(0, 4)}/${effectiveEnd.slice(0, 4)}`, rows, quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded }
+    quotaYear: `${effectiveBegin.slice(0, 4)}/${effectiveEnd.slice(0, 4)}`, rows, releaseDate, quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded }
 }
 
-export async function parseCbpPdf(bytes: Uint8Array, releaseDate: string): Promise<Trq> {
+export async function parseCbpPdf(bytes: Uint8Array, postedDate: string): Promise<Trq> {
   const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs')
   const task = getDocument({ data: new Uint8Array(bytes), isEvalSupported: false, disableFontFace: true, stopAtErrors: true })
   try {
@@ -99,8 +121,8 @@ export async function parseCbpPdf(bytes: Uint8Array, releaseDate: string): Promi
       const content = await (await doc.getPage(i)).getTextContent()
       pages.push(content.items.flatMap(t => 'str' in t && t.str.trim() ? [{ text: t.str.trim(), x: t.transform[4], y: t.transform[5] }] : []))
     }
-    const { quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded, ...result } = parseTobaccoRows(pages, releaseDate)
-    return { ...result, source: { url: cbpReportUrl(releaseDate), releaseDate, retrievedAt: new Date().toISOString(), sha256: createHash('sha256').update(bytes).digest('hex'), quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded } }
+    const { releaseDate, quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded, ...result } = parseTobaccoRows(pages, postedDate)
+    return { ...result, source: { url: cbpReportUrl(postedDate), releaseDate, postedDate, retrievedAt: new Date().toISOString(), sha256: createHash('sha256').update(bytes).digest('hex'), quotaId, quotaPeriod, effectiveBegin, effectiveEnd, excluded } }
   } finally {
     await task.destroy()
   }
