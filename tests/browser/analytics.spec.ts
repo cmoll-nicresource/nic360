@@ -59,5 +59,6 @@ test('editors cannot see analytics and malformed ranges fail without a server er
   try { const forbidden=await editor.newPage();const denied=await forbidden.goto('/admin/analytics');expect(denied?.status()).toBe(404);await expect(forbidden.getByRole('heading',{name:'Nothing found',exact:true})).toBeVisible();await expect(forbidden.getByRole('img',{name:/Site activity over time/})).toHaveCount(0) }finally{await editor.close()}
   await signIn(context.request,'gatekeeper')
   const response=await page.goto('/admin/analytics?dateFrom=2026-02-30&dateTo=2026-03-01')
-  expect(response?.status()).toBe(200);await expect(page.getByRole('alert')).toContainText('Choose valid dates')
+  // Next.js adds its own empty role="alert" route announcer once the page hydrates, so pick the page's alert by its text.
+  expect(response?.status()).toBe(200);await expect(page.getByRole('alert').filter({hasText:'Choose valid dates'})).toBeVisible()
 })
