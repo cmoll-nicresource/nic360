@@ -1,0 +1,11 @@
+{
+  "name": "n360-bill-clipper",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/unit.test.js && node --test test/extension.test.js",
+    "zip": "zip -r ../n360-bill-clipper.zip . -x 'node_modules/*' 'test/*' 'package*.json' 'HANDOFF.md' '.*'"
+  },
+  "devDependencies": { "@playwright/test": "^1.64.1" }
+}

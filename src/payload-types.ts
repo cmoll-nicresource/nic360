@@ -1314,6 +1314,7 @@ export interface Bill {
         date: string;
         action: string;
         actor?: string | null;
+        stateNetKey?: string | null;
         id?: string | null;
       }[]
     | null;
@@ -1322,6 +1323,26 @@ export interface Bill {
     externalId?: string | null;
     importedAt?: string | null;
   };
+  /**
+   * Exact State Net session identity, linked by the Bill Clipper.
+   */
+  stateNetId?: string | null;
+  /**
+   * State Net actions reviewed through this date.
+   */
+  checkedThrough?: string | null;
+  /**
+   * Source facts, reviewed-through date, skipped actions, effective dates and current text provenance. Earlier copies are in Versions.
+   */
+  stateNet?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   searchText?: string | null;
   updatedAt: string;
   createdAt: string;
@@ -2616,6 +2637,7 @@ export interface BillsSelect<T extends boolean = true> {
         date?: T;
         action?: T;
         actor?: T;
+        stateNetKey?: T;
         id?: T;
       };
   ingestion?:
@@ -2625,6 +2647,9 @@ export interface BillsSelect<T extends boolean = true> {
         externalId?: T;
         importedAt?: T;
       };
+  stateNetId?: T;
+  checkedThrough?: T;
+  stateNet?: T;
   searchText?: T;
   updatedAt?: T;
   createdAt?: T;

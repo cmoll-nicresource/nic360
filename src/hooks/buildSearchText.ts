@@ -9,10 +9,10 @@ import { lexicalToPlainText } from '@/lib/lexical'
  * simple to query instead of parsing Lexical JSON in SQL.
  */
 export function buildSearchTextHook(fieldNames: string[]): CollectionBeforeChangeHook {
-  return ({ data }) => {
+  return ({ data, originalDoc }) => {
     if (!data) return data
     const parts = fieldNames.map((name) => {
-      const value = data[name]
+      const value = data[name] === undefined ? originalDoc?.[name] : data[name]
       if (value == null) return ''
       if (typeof value === 'string') return value
       return lexicalToPlainText(value)

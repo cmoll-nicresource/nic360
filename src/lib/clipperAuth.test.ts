@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import { CLIPPER_ORIGIN, CLIPPER_REDIRECT, RESEARCH_CLIPPER_ORIGIN, RESEARCH_CLIPPER_REDIRECT } from '@/config/extension'
+import { BILL_CLIPPER_ORIGIN, BILL_CLIPPER_REDIRECT, CLIPPER_ORIGIN, CLIPPER_REDIRECT, RESEARCH_CLIPPER_ORIGIN, RESEARCH_CLIPPER_REDIRECT } from '@/config/extension'
 const m = vi.hoisted(() => ({ query: vi.fn(), findByID: vi.fn() }))
 vi.mock('@/lib/ttb/db', () => ({ withTransaction: async (_: unknown, fn: (c: unknown) => unknown) => fn(m) }))
 import { authenticateClipper, exchangeClipperCode, hashClipperSecret, pkceChallenge, validConnectRequest } from './clipperAuth'
@@ -70,4 +70,19 @@ it('accepts the separate N360 Industry Research Clipper callback but keeps token
   expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), RESEARCH_CLIPPER_ORIGIN))).toBeNull()
   m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: 'Chrome Research Clipper' }] }).mockResolvedValueOnce({ rowCount: 1 })
   expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), RESEARCH_CLIPPER_ORIGIN), 'research')).toMatchObject({ role: 'editor', collection: 'staff' })
+})
+it('binds Bill Clipper credentials to bills and the exact packaged callback', async () => {
+  expect(validConnectRequest({ redirect_uri: BILL_CLIPPER_REDIRECT, state: 's'.repeat(43), code_challenge: pkceChallenge(verifier) })).toBe(true)
+  m.query.mockResolvedValue({ rows: [staff] })
+  expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), BILL_CLIPPER_ORIGIN), 'bills')).toBeNull()
+  m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: 'Chrome Bill Clipper' }] }).mockResolvedValueOnce({ rowCount: 1 })
+  expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), BILL_CLIPPER_ORIGIN), 'bills')).toMatchObject({ collection: 'staff' })
+  expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), BILL_CLIPPER_ORIGIN), 'news')).toBeNull()
+  expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), BILL_CLIPPER_ORIGIN), 'research')).toBeNull()
+})
+it('rejects Bill Clipper reads without a browser origin, even with a token', async () => {
+  expect(await authenticateClipper(payload, new Request('https://site.example', {
+    headers: { authorization: 'Bearer nic360_clip_' + 't'.repeat(43) },
+  }), 'bills')).toBeNull()
+  expect(m.query).not.toHaveBeenCalled()
 })

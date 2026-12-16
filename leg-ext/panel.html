@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="styles/popup.css">
+	<link rel="stylesheet" href="styles/panel.css">
+	<link rel="icon" href="images/bill-32.png"><title>N360 Bill Clipper</title>
+</head>
+<body class="panel">
+	<header class="panel-head">
+		<h1><img src="images/bill-32.png" width="24" height="24" alt="">N360 Bill Clipper</h1>
+		<span>
+			<button id="rereadButton" class="btn btn-ghost btn-xs" type="button">Read again</button>
+			<button id="optionsButton" class="btn btn-ghost btn-xs" type="button">Settings</button>
+		</span>
+	</header>
+	<p id="modeNote" class="mode-note hidden">Demo data. Nothing is saved to Nicotine360.</p>
+	<p id="awayNote" class="away-note hidden"></p>
+	<div id="resultAlert" class="alert hidden text-sm" role="status"></div>
+	<main id="view" aria-live="polite"></main>
+	<script type="module" src="panel.js"></script>
+</body>
+</html>

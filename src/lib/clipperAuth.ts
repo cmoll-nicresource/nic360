@@ -63,7 +63,7 @@ export async function exchangeClipperCode(payload: Payload, input: { code?: stri
   })
 }
 /** Opaque credentials work only here, never through Payload's JWT authentication. */
-export async function authenticateClipper(payload: Payload, request: Request, kind: 'news' | 'research' = 'news'): Promise<PayloadRequest['user']> {
+export async function authenticateClipper(payload: Payload, request: Request, kind: typeof CLIPPER_CLIENTS[number]['kind'] = 'news'): Promise<PayloadRequest['user']> {
   const client = CLIPPER_CLIENTS.find(client => client.kind === kind && client.origin === request.headers.get('origin'))
   if (!client) return null
   const match = /^Bearer (nic360_clip_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') || '')

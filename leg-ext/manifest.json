@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "N360 Bill Clipper",
+  "description": "Matches State Net bills with Nicotine360 and sends new bills, amended text and bill actions over for editorial review.",
+  "author": "Nicotine Resource Consortium",
+  "version": "0.2.0",
+  "minimum_chrome_version": "116",
+  "permissions": ["storage", "scripting", "sidePanel", "identity"],
+  "host_permissions": ["https://sn.lexisnexis.com/*", "https://beta.nicotine360.org/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "options_page": "options.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self';"
+  },
+  "side_panel": { "default_path": "panel.html" },
+  "action": {
+    "default_icon": { "16": "images/bill-16.png", "32": "images/bill-32.png", "48": "images/bill-48.png", "128": "images/bill-128.png" },
+    "default_title": "N360 Bill Clipper"
+  },
+  "icons": { "16": "images/bill-16.png", "32": "images/bill-32.png", "48": "images/bill-48.png", "128": "images/bill-128.png" },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAhEAU2Bf2F+tHCyQ2fDKzLEFOLoA2MlKzWaCF8x0uVbfhuAkA0wzwDPOP6aKbn6jkcKrm1YurePuMKQzyQ9TAeQY8NTRr6rHl+rkvZdoYSCqaie8kq7vYJAK2K58FyZMxEFYWgo1drbeVZyYZQI/6f5bpJef3vSe5Jf4jyIpYHCdFvR8NjKi2PIF7e7YNG+g9/Y8Utm6ZeI0el59e0hF2XSs9T07lLumtj0mUAvMZN2VW3aGeeYqeV65ZzAB15QkdbpGc6oPMh9WIzXhDwKhbWH4sPwWKo20KGkV907VgRcdmoCEHKX3bTyBvqaQy0vLuvucnZCzULw36lWqsNibe9QIDAQAB"
+}

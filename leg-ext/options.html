@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="stylesheet" href="styles/popup.css"><link rel="stylesheet" href="styles/panel.css"><link rel="icon" href="images/bill-32.png"><title>N360 Bill Clipper: Settings</title></head>
+<body class="p-8"><main class="max-w-md mx-auto flex flex-col gap-4">
+<h1 class="text-xl font-bold flex items-center gap-2"><img src="images/bill-32.png" width="32" height="32" alt="">N360 Bill Clipper</h1>
+<fieldset class="flex flex-col gap-2"><legend class="font-semibold">Where bills are saved</legend>
+<label class="flex items-center gap-2"><input type="radio" name="mode" value="demo"> Demo data in this browser</label>
+<label class="flex items-center gap-2"><input type="radio" name="mode" value="live"> Nicotine360 (beta.nicotine360.org)</label></fieldset>
+<button id="resetButton" class="btn btn-outline btn-sm w-fit" type="button">Reset demo data</button>
+<div id="liveSettings" class="hidden flex flex-col gap-3">
+<div id="signedInView" class="hidden flex flex-col gap-3"><p>Connected as <strong id="staffNameText"></strong> <span id="staffRoleText" class="badge badge-secondary"></span></p>
+<p class="text-sm" id="expiryText"></p><button id="signOutButton" class="btn btn-outline btn-error btn-sm w-fit">Disconnect this browser</button></div>
+<div id="connectView" class="flex flex-col gap-3"><p>Continue through Nicotine360’s staff sign-in. Your password is never entered or stored in this extension.</p>
+<button id="connectButton" class="btn btn-primary w-fit">Connect to Nicotine360</button></div>
+<a href="https://beta.nicotine360.org/admin/connected-browsers" target="_blank" rel="noopener noreferrer" class="link">Manage connected browsers</a></div>
+<div role="alert" id="errorAlert" class="alert alert-error hidden text-sm"></div></main><script type="module" src="options.js"></script></body></html>

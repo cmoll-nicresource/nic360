@@ -6,6 +6,8 @@ import { ingestionField } from '@/fields/ingestion'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
 import { BILL_MILESTONES } from '@/config/billMilestones'
+import { staffHasRole } from '@/access/staffRoles'
+import { serializeBillWrites } from '@/lib/billWriteLock'
 
 export const Bills: CollectionConfig = {
   slug: 'bills',
@@ -15,6 +17,7 @@ export const Bills: CollectionConfig = {
     group: ADMIN_GROUPS.tracking,
     useAsTitle: 'title',
     defaultColumns: ['title', '_status', 'primarySubject', 'locations', 'billNumber', 'governmentLevel', 'billDate'],
+    components: { beforeList: ['@/components/admin/BillClipperDownload#BillClipperDownload'] },
     description: 'Legislation tracked via StateNet, summarized and categorized.',
   },
   versions: {
@@ -27,6 +30,7 @@ export const Bills: CollectionConfig = {
     delete: staffCanWrite,
   },
   hooks: {
+    beforeOperation: [serializeBillWrites],
     beforeChange: [buildSearchTextHook(['abstract', 'fullText'])],
   },
   fields: [
@@ -212,6 +216,7 @@ export const Bills: CollectionConfig = {
                 { name: 'date', type: 'date', required: true },
                 { name: 'action', type: 'text', required: true, admin: { placeholder: 'Introduced by' } },
                 { name: 'actor', type: 'text', admin: { placeholder: 'Gomez (D)' } },
+                { name: 'stateNetKey', type: 'text', admin: { readOnly: true }, access: { read: ({ req }) => staffHasRole(req.user, 'editor') } },
               ],
             },
           ],
@@ -219,6 +224,21 @@ export const Bills: CollectionConfig = {
       ],
     },
     ingestionField(),
+    {
+      name: 'stateNetId', type: 'text', unique: true,
+      admin: { position: 'sidebar', readOnly: true, description: 'Exact State Net session identity, linked by the Bill Clipper.' },
+      access: { read: ({ req }) => staffHasRole(req.user, 'editor') },
+    },
+    {
+      name: 'checkedThrough', type: 'date',
+      admin: { position: 'sidebar', readOnly: true, description: 'State Net actions reviewed through this date.' },
+      access: { read: ({ req }) => staffHasRole(req.user, 'editor') },
+    },
+    {
+      name: 'stateNet', type: 'json',
+      admin: { readOnly: true, description: 'Source facts, reviewed-through date, skipped actions, effective dates and current text provenance. Earlier copies are in Versions.' },
+      access: { read: ({ req }) => staffHasRole(req.user, 'editor') },
+    },
     {
       name: 'searchText',
       type: 'text',

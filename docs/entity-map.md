@@ -125,8 +125,11 @@ Legislation tracked via StateNet, summarized and categorized. Admin screen has t
 | `date` | date | 2026-09-30 |
 | `action` | text | *Introduced by* |
 | `actor` | text (person or committee) | *Gomez (D)* |
+| `stateNetKey` | text, staff-only read, read-only in CMS | Stable State Net action identity for repeat-safe clipping |
 
 Kept as a Payload `array` (its own child table in Postgres) rather than a separate collection, since actions are never shown or edited outside their bill.
+
+The N360 Bill Clipper in `leg-ext/` uses its own scoped browser connection to match/read legislation and save draft creates, links, action updates and text versions. `stateNetId` is a unique exact source identity (`WI/2025000/A/211`); `checkedThrough` is the latest reviewed action date. Staff-only `stateNet` JSON holds source facts, dismissed action keys, all effective dates and sanitized current-text provenance/change note. The earliest effective date also fills the existing `effectiveDate`. `fullText` remains the canonical rich text; earlier copies follow Payload's normal version retention. CMS and clipper writes share a transaction lock; stale extension revisions return 409. Summary edits replace formatting only when wording changes. Publishing and the manually assigned `milestone` remain CMS tasks. See [Bill Clipper integration](./bill-clipper.md) for mapping, migration and release checks.
 
 ## Trademark
 

@@ -6,12 +6,15 @@ import { authenticateClipper } from '@/lib/clipperAuth'
 import { extensionCorsHeaders, extensionOptionsResponse } from '@/lib/extensionCors'
 import { clipLocationCatalog } from '@/lib/extensionClip'
 import type { Location } from '@/payload-types'
+import { BILL_CLIPPER_ORIGIN } from '@/config/extension'
 
 export const OPTIONS = extensionOptionsResponse
+// POST supports browser-extension reads with a Chrome-supplied Origin header.
+export const POST = GET
 export async function GET(request: Request) {
   const cors = extensionCorsHeaders(request.headers.get('origin'))
   const payload = await getPayload({ config: await config })
-  const user = await authenticateClipper(payload, request)
+  const user = await authenticateClipper(payload, request, request.headers.get('origin') === BILL_CLIPPER_ORIGIN ? 'bills' : 'news')
   if (!staffHasRole(user, 'editor'))
     return NextResponse.json({ error: 'Staff sign-in required.' }, { status: 401, headers: cors })
   const locations: Location[] = []
