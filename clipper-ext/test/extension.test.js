@@ -1,6 +1,6 @@
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -46,8 +46,9 @@ before(async () => {
   unpacked = mkdtempSync(join(tmpdir(), 'n360-package-'));
   execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${join(ROOT, 'assets/extensions/n360-clipper.zip').replaceAll("'", "''")}' -DestinationPath '${unpacked.replaceAll("'", "''")}'`]);
   const manifest = JSON.parse(readFileSync(join(unpacked, 'manifest.json'), 'utf8'));
-  assert.deepEqual(manifest.host_permissions, [SITE + '/*']);
-  assert.deepEqual(manifest.optional_host_permissions, [SN + '/*']);
+  assert.deepEqual(manifest.host_permissions, [SITE + '/*', SN + '/*']);
+  assert.equal(manifest.optional_host_permissions, undefined);
+  assert.equal(manifest.version, '1.0.1');
   assert.equal(manifest.action.default_popup, undefined);
   context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'n360-browser-')), { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${unpacked}`, `--load-extension=${unpacked}`, '--enable-unsafe-extension-debugging', '--host-resolver-rules=MAP * ~NOTFOUND'] });
   context.setDefaultTimeout(5000);
@@ -114,48 +115,37 @@ test('recent items shares the same connection, with POST origins and no credenti
   assert.equal(await source.evaluate(() => typeof chrome.storage), 'undefined');
   assert.deepEqual(errors, []);
 });
-test('Bills requests optional access and denial leaves other workflows usable', async () => {
-  await invoke(SN + '/usa/legislation/MO/2027000/H/214/overview');
-  await expect(panel.getByRole('button', { name: 'Enable Bills on State Net' })).toBeVisible();
-  // Native permission dialog approval is part of the editor pilot. Emulate its
-  // denial here without hanging an unattended run on a native dialog.
-  await panel.evaluate(() => { chrome.permissions.request = async () => false; });
-  await panel.getByRole('button', { name: 'Enable Bills on State Net' }).click();
-  await expect(panel.getByText(/State Net access was declined/)).toBeVisible();
-  await panel.getByRole('button', { name: 'News', exact: true }).click();
-  await expect(panel.getByText('Open an article and click the N360 toolbar icon to capture it.')).toBeVisible();
-});
-test('granted State Net access activates the ported reader and creates a reviewed Bill draft', async () => {
-  // Fixture the approved permission state in a second isolated installation.
-  // Actual capture/diff/storage/API code is unmodified. The preceding tests
-  // assert the shipped manifest has State Net as optional, not required.
-  await context.close();
-  const manifestPath = join(unpacked, 'manifest.json'), manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-  manifest.host_permissions.push(SN + '/*');
-  writeFileSync(manifestPath, JSON.stringify(manifest));
-  context = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), 'n360-bills-')), { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${unpacked}`, `--load-extension=${unpacked}`, '--enable-unsafe-extension-debugging', '--host-resolver-rules=MAP * ~NOTFOUND'] });
-  context.setDefaultTimeout(5000);
-  await context.route(SITE + '/api/extension/**', api);
-  await context.route(SN + '/**', route => route.fulfill({ contentType: 'text/html', body: mockPage }));
-  worker = context.serviceWorkers()[0] || await context.waitForEvent('serviceworker');
-  await worker.evaluate(data => chrome.storage.local.set(data), credentials(12));
-  source = await context.newPage(); panel = await context.newPage(); panel.on('pageerror', error => errors.push(error.message));
-  await panel.goto(`chrome-extension://${ID}/panel.html`);
-  cdp = await context.browser().newBrowserCDPSession();
+test('State Net is included at installation and settings have no separate enable step', async () => {
   assert.equal(await worker.evaluate(origin => chrome.permissions.contains({ origins: [origin] }), SN + '/*'), true);
-  await invoke(SN + '/usa/legislation/MO/2027000/H/214/overview');
+  const settings = await context.newPage();
+  settings.on('pageerror', error => errors.push(error.message));
+  await settings.goto(`chrome-extension://${ID}/options.html`);
+  await expect(settings.getByText('State Net access is included.', { exact: false })).toBeVisible();
+  await expect(settings.getByRole('button', { name: /Enable Bills/ })).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: 'Disconnect this browser' })).toBeVisible();
+  await settings.close();
+});
+test('Bills reads State Net and creates a reviewed draft without any toolbar capture or permission prompt', async () => {
+  // Changing origin revokes the earlier News activeTab grant. The untouched
+  // shipped manifest supplies State Net access for both injection and following.
+  await source.goto(SN + '/usa/legislation/MO/2027000/H/214/overview');
+  await source.bringToFront();
+  await panel.getByRole('button', { name: 'Bills', exact: true }).click();
+  await expect(panel.getByRole('button', { name: /Enable Bills/ })).toHaveCount(0);
+  await expect(panel.locator('#source')).toContainText('State Net');
   await expect(panel.getByRole('button', { name: 'Save as draft', exact: true })).toBeVisible({ timeout: 15000 });
   await expect(panel.getByLabel('Bill number')).toHaveValue('MO27-H.214');
-  await panel.getByLabel('Title', { exact: true }).fill('Reviewed new bill');
-  await panel.getByLabel('Summary', { exact: true }).fill('Reviewed summary.');
+  await panel.locator('#billView').getByLabel('Title', { exact: true }).fill('Reviewed new bill');
+  await panel.locator('#billView').getByLabel('Summary', { exact: true }).fill('Reviewed summary.');
   await panel.getByLabel('Primary subject').selectOption('4');
   await panel.getByLabel('Sponsor').fill('Reviewed sponsor');
   await panel.getByRole('textbox', { name: 'Action wording' }).first().fill('Reviewed introduction wording.');
   await panel.getByRole('button', { name: 'News', exact: true }).click();
   await panel.getByRole('button', { name: 'Bills', exact: true }).click();
-  await expect(panel.getByLabel('Title', { exact: true })).toHaveValue('Reviewed new bill');
+  await expect(panel.locator('#billView').getByLabel('Title', { exact: true })).toHaveValue('Reviewed new bill');
   await panel.reload();
-  await expect(panel.getByLabel('Title', { exact: true })).toHaveValue('Reviewed new bill', { timeout: 15000 });
+  await panel.getByRole('button', { name: 'Bills', exact: true }).click();
+  await expect(panel.locator('#billView').getByLabel('Title', { exact: true })).toHaveValue('Reviewed new bill', { timeout: 15000 });
   await expect(panel.getByLabel('Sponsor')).toHaveValue('Reviewed sponsor');
   await expect(panel.getByRole('textbox', { name: 'Action wording' }).first()).toHaveText('Reviewed introduction wording.');
   await panel.getByRole('button', { name: 'Save as draft', exact: true }).click();
@@ -168,11 +158,14 @@ test('granted State Net access activates the ported reader and creates a reviewe
   assert.deepEqual(errors, []);
 });
 test('matched Bill timeline edits and amended text use the shared live connection', async () => {
-  await invoke(SN + '/usa/legislation/WI/2025000/A/211/overview');
+  await source.goto(SN + '/usa/legislation/WI/2025000/A/211/overview');
+  await panel.bringToFront();
+  await expect(panel.locator('#view .bill-number')).toHaveText('WI25-A.211', { timeout: 15000 });
   const actions = panel.getByRole('textbox', { name: 'Action wording' });
   await expect(actions.first()).toBeVisible({ timeout: 15000 });
   await actions.first().fill('Reviewed timeline wording.');
   await panel.reload();
+  await panel.getByRole('button', { name: 'Bills', exact: true }).click();
   await expect(actions.first()).toHaveText('Reviewed timeline wording.', { timeout: 15000 });
   await panel.getByRole('button', { name: /^Add \d+ actions/ }).click();
   await expect(panel.getByText(/Timeline updated\./)).toBeVisible();
@@ -182,7 +175,7 @@ test('matched Bill timeline edits and amended text use the shared live connectio
   await panel.getByRole('tab', { name: /^Text/ }).click();
   await expect(panel.locator('.diff').first()).toBeVisible();
   await expect(panel.getByRole('textbox', { name: 'Summary', exact: true })).toBeVisible();
-  await panel.getByLabel('Summary', { exact: true }).fill('Reviewed amended summary.');
+  await panel.locator('#billView').getByLabel('Summary', { exact: true }).fill('Reviewed amended summary.');
   await panel.getByRole('button', { name: 'Save this text and my summary changes' }).click();
   await expect(panel.getByText(/and your summary changes/)).toBeVisible();
   const version = calls.filter(c => c.path.endsWith('/bills/10/versions')).at(-1);

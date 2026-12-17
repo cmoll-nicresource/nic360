@@ -10,7 +10,9 @@ One Chrome side panel for News, Industry Research and State Net Bills. The fixed
 4. On a source page click the toolbar icon or press **Alt+Shift+N**. Chrome grants capture access to that page. A panel left open on another site cannot automatically read it; click the toolbar icon again there.
 5. Review the suggested workflow, fields and source address. Use the workflow buttons to override News/Research detection. **Save draft** opens a link for staff review and publication on the site.
 
-Choose **Bills → Enable Bills on State Net** to grant optional access to `sn.lexisnexis.com`. This allows the Bills panel to follow State Net bill pages and the Tracking Console. Denying permission leaves News/Research usable. The bill reader briefly switches State Net's tabs and restores the editor's original tab; it reads only pages you open.
+State Net access is included by default. Open **Bills** to follow State Net bill pages and the Tracking Console; there is no separate enable button or capture permission prompt. The bill reader briefly switches State Net's tabs and restores the editor's original tab; it reads only pages you open.
+
+To update an existing unpacked installation to **1.0.1**, finish any unsaved work, replace its files with the new ZIP contents, and choose **Reload** in `chrome://extensions`. Keep the same installation folder. Chrome may ask you to approve State Net site access during the update. The Chrome ID and stored staff connection are preserved; reconnect only if the connection has expired.
 
 ## Drafts and migration
 

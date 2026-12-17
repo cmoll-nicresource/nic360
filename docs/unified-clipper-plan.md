@@ -56,7 +56,7 @@ Recent items should reuse the News list behavior and add minimal Research/Bill m
 
 ## Browser permissions and capture
 
-Base permissions: `storage`, `scripting`, `activeTab`, `identity`, `sidePanel`, plus the fixed N360 website host. Request the exact State Net host when the editor enables Bills; it supports following State Net navigation. Reuse the existing State Net extraction without broadening it into a crawler.
+Base permissions: `storage`, `scripting`, `activeTab`, `identity`, `sidePanel`, plus the fixed N360 website host and exact State Net host. As requested on December 17, version 1.0.1 includes State Net access by default, replacing the original optional-access design. It supports following State Net navigation without a separate enable step. Reuse the existing State Net extraction without broadening it into a crawler.
 
 For ordinary News/Research pages, capture follows a toolbar invocation or a capture keyboard shortcut. A panel left open does not gain access to every newly selected tab: after moving to another site, invoke capture again. Do not assume an ordinary button inside the panel grants `activeTab` on a new tab. The panel should explain this when capture access is unavailable.
 
@@ -64,7 +64,7 @@ Use one primary toolbar action. If the persistent-panel design is selected, it o
 
 Use the Bill Clipper's authenticated POST-read approach for the combined extension. Chrome omitted `Origin` on privileged GETs in our installed-extension test. Keep strict server origin checks and add explicit catalog/recent read routes; do not weaken authentication to accept missing origins. `POST /research` and `POST /articles` already mean create, so they cannot also become catalog/recent reads.
 
-Chrome references: [side panels](https://developer.chrome.com/docs/extensions/reference/api/sidePanel), [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab), [optional host permissions](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions).
+Chrome references: [side panels](https://developer.chrome.com/docs/extensions/reference/api/sidePanel), [activeTab](https://developer.chrome.com/docs/extensions/develop/concepts/activeTab), [host permissions](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions).
 
 ## One connection, explicit capabilities
 
@@ -108,7 +108,7 @@ New Chrome identities cannot read the old extensions' private storage. Do not pr
 - News locations and preview metadata, Research journal/authors/date/DOI, and Bill actions/versions/matching retain current behavior.
 - Sequential duplicate detection and Bill concurrency/conflict protection are preserved. Do not add automatic write retries; the known News concurrent-URL duplicate gap needs separate idempotency work before such retries are introduced.
 - Published Bill content remains unchanged until CMS publication; unchanged summaries retain formatting; large text survives in full.
-- Built-package tests verify runtime Chrome ID, toolbar/panel behavior, State Net permission denial/grant, capture after switching tabs, callback, CORS and token revocation.
+- Built-package tests verify runtime Chrome ID, toolbar/panel behavior, default State Net access without a capture gesture, capture after switching tabs, callback, CORS and token revocation.
 - Beta acceptance verifies all three new workflows and the legacy tools before old installations are removed.
 
 This plan consolidates maintenance and daily use while preserving the established editorial decisions. It does not add automatic publishing, new AI summarization, cross-posting between collections or a generalized activity-log system.

@@ -9,11 +9,13 @@ const forms = new Map();
 const notice = message => { $('shellNotice').textContent = message; };
 const permission = () => chrome.permissions.contains({ origins: ['https://sn.lexisnexis.com/*'] });
 function renderSource() {
+  if (workflow === 'bills') { $('source').replaceChildren(h('strong', {}, 'State Net'), h('span', {}, 'Follows the bill or Tracking Console you have open.')); return; }
   $('source').replaceChildren(...(source ? [h('strong', {}, source.title || source.url), h('span', {}, source.url)] : [h('span', {}, 'Click the N360 toolbar icon or press Alt+Shift+N on the page you want to capture.')]));
 }
 async function show(next) {
   const mine = ++generation;
   workflow = next;
+  renderSource();
   bills?.deactivate();
   document.querySelectorAll('[data-workflow]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.workflow === next)));
   $('articleView').classList.toggle('hidden', next === 'bills' || next === 'recent');
@@ -93,13 +95,9 @@ async function connectionChanged() {
 $('appSettings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('connectButton').addEventListener('click', () => chrome.runtime.openOptionsPage());
 document.querySelectorAll('[data-workflow]').forEach(button => button.addEventListener('click', () => void show(button.dataset.workflow)));
-$('enableBills').addEventListener('click', async () => {
-  // permissions.request must run directly in the click's user gesture.
-  const pending = chrome.permissions.request({ origins: ['https://sn.lexisnexis.com/*'] });
-  try { if (await pending) await show('bills'); else notice('State Net access was declined. News and Research remain available. You can enable Bills later.'); }
-  catch (error) { notice(error.message); }
-});
+$('extensionSettings').addEventListener('click', () => chrome.tabs.create({ url: `chrome://extensions/?id=${chrome.runtime.id}` }));
 chrome.permissions.onRemoved.addListener(() => { bills?.deactivate(); if (workflow === 'bills') void show('bills'); });
+chrome.permissions.onAdded.addListener(() => { if (workflow === 'bills') void show('bills'); });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && (changes.token || changes.tokenExp || changes.staffId)) void connectionChanged();
   if (area === 'session' && changes.captureRequest) void capture(changes.captureRequest.newValue);
