@@ -3,6 +3,8 @@ import type { CollectionConfig } from 'payload'
 import { anyoneCanReadTeaser, canReadFullContent, staffCanWrite } from '@/access/excerptAccess'
 import { indexTermFields } from '@/fields/indexTerms'
 import { ingestionField } from '@/fields/ingestion'
+import { lastModifiedField } from '@/fields/lastModified'
+import { EDITORIAL_LIST_COLUMNS } from '@/config/editorialLists'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
 
@@ -13,7 +15,7 @@ export const Articles: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.tracking,
     useAsTitle: 'title',
-    defaultColumns: ['title', '_status', 'primarySubject', 'locations', 'source', 'sourceDate'],
+    defaultColumns: EDITORIAL_LIST_COLUMNS.articles,
     description: 'News found across the internet; we take the title and a preview and index it.',
   },
   versions: {
@@ -29,6 +31,7 @@ export const Articles: CollectionConfig = {
     beforeChange: [buildSearchTextHook(['excerpt'])],
   },
   fields: [
+    lastModifiedField(),
     {
       name: 'title',
       label: 'Article title',

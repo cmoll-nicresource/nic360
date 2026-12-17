@@ -1,7 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { isStaffUser, staffHasRole } from '@/access/staffRoles'
 import { canSeeEditorialWorkspace, canSeeUserWorkspace } from './workspaceVisibility'
-import { PUBLICATION_ISSUE_LIST_URL } from './publicationIssueList'
+import { editorialListUrl } from './editorialLists'
 
 export type WorkspaceMenuLink = { label: string; href: string }
 export type WorkspaceMenuGroup = { label: string; links: WorkspaceMenuLink[] }
@@ -19,11 +19,11 @@ export function workspaceMenuFor(user: PayloadRequest['user'], data: WorkspaceMe
   const editorial = canSeeEditorialWorkspace(user), userOperations = canSeeUserWorkspace(user), admin = staffHasRole(user, 'admin')
   const groups: WorkspaceMenuGroup[] = []
   if (editorial) groups.push(
-    { label: 'News', links: [collection('articles', 'Find an article'), collection('articles', 'Create an article', true)] },
-    { label: 'Industry Research', links: [collection('research', 'Find research'), collection('research', 'Create research', true), { label: 'Generate Monthly Research Digest', href: '/admin/research-reports' }] },
-    { label: 'Bills', links: [collection('bills', 'Find a bill'), collection('bills', 'Create a bill', true)] },
+    { label: 'News', links: [{ label: 'Find an article', href: editorialListUrl('articles') }, collection('articles', 'Create an article', true)] },
+    { label: 'Industry Research', links: [{ label: 'Find research', href: editorialListUrl('research') }, collection('research', 'Create research', true), { label: 'Generate Monthly Research Digest', href: '/admin/research-reports' }] },
+    { label: 'Bills', links: [{ label: 'Find a bill', href: editorialListUrl('bills') }, collection('bills', 'Create a bill', true)] },
     { label: 'Publications', links: [
-      { label: 'Find a publication', href: PUBLICATION_ISSUE_LIST_URL }, collection('publication-issues', 'Create a publication', true),
+      { label: 'Find a publication', href: editorialListUrl('publication-issues') }, collection('publication-issues', 'Create a publication', true),
       collection('publication-ads', 'Manage ads'), collection('newsletter-deliveries', 'Publication Deliveries'),
       collection('publications', 'Publication settings'),
     ] },

@@ -3,6 +3,8 @@ import type { CollectionConfig } from 'payload'
 import { anyoneCanReadTeaser, canReadFullContent, staffCanWrite } from '@/access/excerptAccess'
 import { indexTermFields } from '@/fields/indexTerms'
 import { ingestionField } from '@/fields/ingestion'
+import { lastModifiedField } from '@/fields/lastModified'
+import { EDITORIAL_LIST_COLUMNS } from '@/config/editorialLists'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
 import { BILL_MILESTONES } from '@/config/billMilestones'
@@ -16,7 +18,7 @@ export const Bills: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.tracking,
     useAsTitle: 'title',
-    defaultColumns: ['title', '_status', 'primarySubject', 'locations', 'billNumber', 'governmentLevel', 'billDate'],
+    defaultColumns: EDITORIAL_LIST_COLUMNS.bills,
     components: { beforeList: ['@/components/admin/BillClipperDownload#BillClipperDownload'] },
     description: 'Legislation tracked via StateNet, summarized and categorized.',
   },
@@ -34,6 +36,7 @@ export const Bills: CollectionConfig = {
     beforeChange: [buildSearchTextHook(['abstract', 'fullText'])],
   },
   fields: [
+    lastModifiedField(),
     {
       type: 'tabs',
       tabs: [

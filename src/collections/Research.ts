@@ -7,6 +7,8 @@ import {
 import { staffHasRole } from '@/access/staffRoles'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { ingestionField } from '@/fields/ingestion'
+import { lastModifiedField } from '@/fields/lastModified'
+import { EDITORIAL_LIST_COLUMNS } from '@/config/editorialLists'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
 import { normalizeDoi } from '@/lib/research/doi'
 import { formatAbstractHeadings } from '@/lib/research/abstractHeadings'
@@ -18,7 +20,7 @@ export const Research: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.tracking,
     useAsTitle: 'title',
-    defaultColumns: ['title', '_status', 'journal', 'authors', 'publishedDate'],
+    defaultColumns: EDITORIAL_LIST_COLUMNS.research,
     description:
       'Journal articles and research excerpts. Titles are public; the body and DOI link require a subscription.',
   },
@@ -47,6 +49,7 @@ export const Research: CollectionConfig = {
     beforeChange: [buildSearchTextHook(['body'])],
   },
   fields: [
+    lastModifiedField(),
     { name: 'title', label: 'Title', type: 'text', required: true },
     {
       name: 'authors',
