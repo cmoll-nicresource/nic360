@@ -1,6 +1,7 @@
 import type { PayloadRequest } from 'payload'
 import { isStaffUser, staffHasRole } from '@/access/staffRoles'
 import { canSeeEditorialWorkspace, canSeeUserWorkspace } from './workspaceVisibility'
+import { PUBLICATION_ISSUE_LIST_URL } from './publicationIssueList'
 
 export type WorkspaceMenuLink = { label: string; href: string }
 export type WorkspaceMenuGroup = { label: string; links: WorkspaceMenuLink[] }
@@ -22,7 +23,7 @@ export function workspaceMenuFor(user: PayloadRequest['user'], data: WorkspaceMe
     { label: 'Industry Research', links: [collection('research', 'Find research'), collection('research', 'Create research', true), { label: 'Generate Monthly Research Digest', href: '/admin/research-reports' }] },
     { label: 'Bills', links: [collection('bills', 'Find a bill'), collection('bills', 'Create a bill', true)] },
     { label: 'Publications', links: [
-      collection('publication-issues', 'Find a publication'), collection('publication-issues', 'Create a publication', true),
+      { label: 'Find a publication', href: PUBLICATION_ISSUE_LIST_URL }, collection('publication-issues', 'Create a publication', true),
       collection('publication-ads', 'Manage ads'), collection('newsletter-deliveries', 'Publication Deliveries'),
       collection('publications', 'Publication settings'),
     ] },

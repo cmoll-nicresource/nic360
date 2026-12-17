@@ -3,6 +3,7 @@ import type { CollectionBeforeChangeHook, CollectionConfig } from 'payload'
 import { requireBasePlanForPublished, staffCanWrite } from '@/access/excerptAccess'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { PUBLICATION_FORMAT_OPTIONS } from '@/config/publicationFormats'
+import { PUBLICATION_ISSUE_LIST_COLUMNS } from '@/config/publicationIssueList'
 import { staffHasMinRole } from '@/access/staffRoles'
 import { preserveIssueStats } from '@/hooks/preserveIssueStats'
 import { defaultIssueFields } from '@/hooks/defaultIssueFields'
@@ -43,7 +44,7 @@ export const PublicationIssues: CollectionConfig = {
   admin: {
     group: ADMIN_GROUPS.publishing,
     useAsTitle: 'title',
-    defaultColumns: ['title', '_status', 'publication', 'issueDate', 'email'],
+    defaultColumns: PUBLICATION_ISSUE_LIST_COLUMNS,
     components: {
       edit: {
         beforeDocumentControls: [
@@ -64,6 +65,13 @@ export const PublicationIssues: CollectionConfig = {
     beforeChange: [protectNewsletterState, preserveIssueStats],
   },
   fields: [
+    {
+      name: 'updatedAt',
+      type: 'date',
+      label: 'Last modified',
+      index: true,
+      admin: { disableBulkEdit: true, hidden: true },
+    },
     { name: 'researchReportKey', type: 'text', unique: true, admin: { hidden: true }, access: { read: () => false } },
     {
       name: 'issuePreview',
