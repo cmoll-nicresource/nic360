@@ -29,7 +29,7 @@ export function EventTicketPrices({ ticketTypes }: { ticketTypes: NonNullable<Ev
         )
       }))}
       <p className="edition-meta">Prices are per attendee in USD. Subscriber pricing is applied automatically for users with an active subscription through an access provider.</p>
-      <Link href="/#membership">Explore subscription benefits ↗</Link>
+      <Link href="/#membership">About subscriptions</Link>
     </section>
   )
 }

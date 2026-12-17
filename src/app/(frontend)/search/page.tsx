@@ -1,4 +1,4 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
 import { frontendContext } from '@/lib/frontendContext'
 export const dynamic = 'force-dynamic'
@@ -98,8 +98,7 @@ export default async function SearchPage({
     <>
       <SiteNav />
       <div className="page-wide edition-search-page">
-        <p className="edition-eyebrow">FIND YOUR NEXT INSIGHT</p>
-        <h1>Search Nicotine360</h1>
+        <h1>Search</h1>
         <form action="/search" className="edition-search-form">
           <label htmlFor="site-query">
             Search titles across news, legislation, data, guides and publications
@@ -123,7 +122,7 @@ export default async function SearchPage({
         {query.length >= 2 && (
           <p className="edition-meta" role="status">
             {total.toLocaleString()} results for “{query}”
-            {!canRead && ' · Sign in to include your subscription library.'}
+            {!canRead && '. Sign in to include guides and publications from your subscription.'}
           </p>
         )}
         {query.length === 1 && <p>Enter at least two characters.</p>}
@@ -138,15 +137,13 @@ export default async function SearchPage({
                 <Link href={group.href}>
                   {group.label === 'News' || group.label === 'Legislation'
                     ? 'Search this section'
-                    : 'Browse section'}{' '}
-                  ↗
+                    : 'Browse section'}
                 </Link>
               </div>
               {group.items.map((item) => (
                 <Link className="edition-search-result" href={item.href} key={item.href}>
                   <h3>{item.title}</h3>
                   {item.detail && <p className="muted">{item.detail}</p>}
-                  <span aria-hidden="true">↗</span>
                 </Link>
               ))}
             </section>

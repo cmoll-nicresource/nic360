@@ -32,7 +32,7 @@ export default async function ArticlesPage({
     payload.find({ collection: 'sectors', limit: 100, sort: 'name', overrideAccess: false }),
     payload.find({ collection: 'products', limit: 100, sort: 'name', overrideAccess: false }),
     payload.find({ collection: 'subjects', limit: 200, sort: 'name', overrideAccess: false }),
-    payload.find({ collection: 'locations', limit: 200, sort: 'name', overrideAccess: false }),
+    payload.find({ collection: 'locations', limit: 0, pagination: false, sort: 'name', overrideAccess: false }),
     payload.count({ collection: 'articles', where: published, overrideAccess: false }),
   ])
   const where = { and: [published, excerptWhere(filters, 'sourceDate')] }
@@ -82,11 +82,10 @@ export default async function ArticlesPage({
       <header className="header-band">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">THE NEWS DESK</p>
-            <h1>Across the industry.</h1>
+            <h1>News</h1>
             <p>
-              Reporting from around the world, organized by the topics, markets and policies that
-              matter to your work.
+              Reporting on the nicotine and tobacco trade from publishers around the world, indexed
+              by topic, market and product.
             </p>
           </div>
           <span className="header-band-meta">
@@ -96,7 +95,6 @@ export default async function ArticlesPage({
       </header>
       <div className="page-wide edition-news-layout">
         <aside className="edition-filter-column">
-          <p className="edition-eyebrow">REFINE YOUR READING</p>
           <ExcerptFilterBar
             basePath="/articles"
             sectors={sectors.docs}
@@ -105,18 +103,17 @@ export default async function ArticlesPage({
             locations={locations.docs}
             filters={filters}
           />
-          <div className="edition-sidebar-note">
-            <h2>Follow the wider picture.</h2>
-            <p>Explore related policy developments and the data behind the headlines.</p>
-            <Link href="/bills">Legislation ↗</Link>
-            <Link href="/datasets">Market & trade data ↗</Link>
-            <Link href="/publications">Publication library ↗</Link>
-          </div>
+          <nav className="edition-sidebar-note" aria-label="Related sections">
+            <h2>Related</h2>
+            <Link href="/bills">Legislation</Link>
+            <Link href="/datasets">Market and trade data</Link>
+            <Link href="/publications">Publications</Link>
+          </nav>
         </aside>
         <section>
           <div className="edition-results-heading">
             <span>
-              {filters.keyword ? `Search results for “${filters.keyword}”` : 'Latest reporting'}
+              {filters.keyword ? `Search results for “${filters.keyword}”` : 'Most recent first'}
             </span>
             <span>
               {totalDocs.toLocaleString()} results
@@ -133,9 +130,9 @@ export default async function ArticlesPage({
           ))}
           {!articles.length && (
             <div className="edition-empty">
-              <h2>No matching articles.</h2>
-              <p>Try a broader keyword or clear a filter.</p>
-              <Link href="/articles">Reset your search →</Link>
+              <h2>No articles match these filters.</h2>
+              <p>Try a broader keyword or remove a filter.</p>
+              <Link href="/articles">Show all news</Link>
             </div>
           )}
           <Pagination
@@ -147,11 +144,12 @@ export default async function ArticlesPage({
           />
           {!canRead && (
             <div className="edition-subscription-note">
-              <strong>Go beyond the headlines.</strong>
+              <strong>Subscribers see a summary under each headline.</strong>
               <p>
-                Sign in with your company’s subscription to read curated excerpts and briefings.
+                If your company subscribes, sign in with your work email to read the excerpts and
+                search their full text.
               </p>
-              <Link href="/login">Sign in ↗</Link>
+              <Link href="/login">Sign in</Link>
             </div>
           )}
         </section>

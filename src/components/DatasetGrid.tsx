@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 import { AgGridReact } from 'ag-grid-react'
 import { AllCommunityModule, ModuleRegistry, themeQuartz, type ColDef } from 'ag-grid-community'
 import { useEffect, useMemo, useState } from 'react'
@@ -210,7 +210,6 @@ export function DatasetGrid({ datasetId }: { datasetId: string }) {
         <div className="edition-chart-panel">
           <div className="edition-section-heading">
             <div>
-              <p className="edition-eyebrow">RECORD COMPARISON</p>
               <h2>{selectedMetric?.label}</h2>
             </div>
             <label>

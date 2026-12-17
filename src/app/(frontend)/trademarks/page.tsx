@@ -1,14 +1,10 @@
-import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
-import { getPayload } from 'payload'
-import type { TypedUser } from 'payload'
+import type { getPayload, TypedUser } from 'payload'
 import React from 'react'
 import { SiteNav } from '@/components/SiteNav'
-import { StampIcon } from '@/components/brandIcons'
 import { EditorialPhoto } from '@/components/frontend/EditorialPhoto'
-
-import config from '@/payload.config'
-import { getSubscriptionPlan, planSatisfies } from '@/access/subscriptionPlan'
+import { AccessPanel } from '@/components/frontend/Editorial'
+import { frontendContext } from '@/lib/frontendContext'
 import { TrademarkFilterBar } from '@/components/TrademarkFilterBar'
 import { formatDate } from '@/lib/formatDate'
 import { searchColumnsForIds, sortByIdOrder } from '@/lib/fullTextSearch'
@@ -39,22 +35,31 @@ export default async function TrademarksPage({
   const filters = parseTrademarkFilters(resolvedSearchParams)
   const page = parsePage(resolvedSearchParams.page)
 
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
-
-  const isStaff = !!user && 'collection' in user && user.collection === 'staff'
-  const plan =
-    user && 'collection' in user && user.collection === 'users'
-      ? await getSubscriptionPlan(user, payload)
-      : 'none'
-  const canRead = isStaff || planSatisfies(plan, 'base')
-  const { totalDocs: totalTrademarks } = await payload.count({
-    collection: 'trademarks',
-    where: { _status: { equals: 'published' } },
-    overrideAccess: true,
-  })
+  const { payload, user, canRead } = await frontendContext()
+  const published = { _status: { equals: 'published' as const } }
+  const [{ totalDocs: totalTrademarks }, latest] = await Promise.all([
+    payload.count({ collection: 'trademarks', where: published, overrideAccess: true }),
+    // Only the date of the newest filing: a count, never a mark, for visitors.
+    payload.find({
+      collection: 'trademarks',
+      where: { and: [published, { publishedDate: { exists: true } }] },
+      sort: '-publishedDate',
+      limit: 1,
+      depth: 0,
+      select: { publishedDate: true },
+      overrideAccess: true,
+    }),
+  ])
+  const latestDate = latest.docs[0]?.publishedDate
+  const latestCount = latestDate
+    ? (
+        await payload.count({
+          collection: 'trademarks',
+          where: { and: [published, { publishedDate: { equals: latestDate } }] },
+          overrideAccess: true,
+        })
+      ).totalDocs
+    : 0
 
   return (
     <>
@@ -62,19 +67,16 @@ export default async function TrademarksPage({
       <div className="header-band header-band--photographic">
         <div className="header-band-inner">
           <div>
-            <p className="header-band-eyebrow">Tracking</p>
-            <h1 className="page-heading">
-              <span className="icon-badge">
-                <StampIcon />
-              </span>
-              Trademarks
-            </h1>
+            <h1>Trademarks</h1>
             <p>
               New tobacco and nicotine trademark filings, renewals and cancellations from the USPTO,
               updated every week.
             </p>
           </div>
-          <span className="header-band-meta">{totalTrademarks.toLocaleString()} trademarks</span>
+          <span className="header-band-meta">
+            {totalTrademarks.toLocaleString()} filings
+            {latestDate ? `, latest ${formatDate(latestDate)}` : ''}
+          </span>
           <EditorialPhoto
             photo="stamp"
             className="editorial-header-photo"
@@ -84,16 +86,54 @@ export default async function TrademarksPage({
           />
         </div>
       </div>
-      <div className="page">
+      <div className="page-wide">
         {!canRead ? (
-          <div className="locked-content">
-            Sign in with a Base or Premium subscription to view trademark filings.{' '}
-            <Link href="/account">Sign in</Link>
-          </div>
+          <AccessPanel
+            title="Browse the filings"
+            description="Subscribers can search every tobacco and nicotine mark by brand, owner and goods, see each mark’s design and status, and follow it to the USPTO record."
+            signedIn={!!user}
+          >
+            <TrademarkPreview latestDate={latestDate} latestCount={latestCount} />
+          </AccessPanel>
         ) : (
           <TrademarkTable payload={payload} filters={filters} page={page} user={user} />
         )}
       </div>
+    </>
+  )
+}
+
+/** The table's real shape with no marks in it, and the size of the latest weekly batch. */
+function TrademarkPreview({ latestDate, latestCount }: { latestDate?: string | null; latestCount: number }) {
+  return (
+    <>
+      {latestDate && (
+        <p className="edition-access-figure">
+          <strong>{latestCount.toLocaleString()}</strong> new filings in the USPTO Gazette of{' '}
+          {formatDate(latestDate)}
+        </p>
+      )}
+      <table className="edition-skeleton-table" aria-hidden="true">
+        <thead>
+          <tr>
+            <th>Brand name</th>
+            <th>Owner</th>
+            <th>Status</th>
+            <th>Class</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[0, 1, 2, 3].map((row) => (
+            <tr key={row}>
+              {[0, 1, 2, 3].map((cell) => (
+                <td key={cell}>
+                  <i />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </>
   )
 }
@@ -152,9 +192,16 @@ async function TrademarkTable({
   const queryString = trademarkFiltersToQueryString(filters)
 
   return (
-    <>
-      <TrademarkFilterBar basePath="/trademarks" filters={filters} />
-      <div className="card">
+    <div className="edition-news-layout">
+      <aside className="edition-filter-column">
+        <TrademarkFilterBar basePath="/trademarks" filters={filters} />
+      </aside>
+      <section>
+      <div className="edition-results-heading">
+        <span>{filters.keyword ? `Search results for “${filters.keyword}”` : 'Most recently published first'}</span>
+        <span>{totalDocs.toLocaleString()} filings</span>
+      </div>
+      <div className="edition-trademark-results">
         <table className="trademark-table">
           <thead>
             <tr>
@@ -236,6 +283,7 @@ async function TrademarkTable({
           pageSize={PAGE_SIZE}
         />
       )}
-    </>
+      </section>
+    </div>
   )
 }

@@ -1,13 +1,10 @@
-import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getPayload } from 'payload'
-import type { TypedUser } from 'payload'
+import type { getPayload, TypedUser } from 'payload'
 import React from 'react'
 import { SiteNav } from '@/components/SiteNav'
-
-import config from '@/payload.config'
-import { getSubscriptionPlan, planSatisfies } from '@/access/subscriptionPlan'
+import { AccessPanel } from '@/components/frontend/Editorial'
+import { frontendContext } from '@/lib/frontendContext'
 import { formatDate } from '@/lib/formatDate'
 import { StatusBadge } from '@/components/StatusBadge'
 import { trademarkStatusPill } from '@/lib/statusPill'
@@ -16,27 +13,21 @@ export const dynamic = 'force-dynamic'
 
 export default async function TrademarkDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
-
-  const isStaff = !!user && 'collection' in user && user.collection === 'staff'
-  const plan = user && 'collection' in user && user.collection === 'users' ? await getSubscriptionPlan(user, payload) : 'none'
-  const canRead = isStaff || planSatisfies(plan, 'base')
+  const { payload, user, canRead } = await frontendContext()
 
   return (
     <>
       <SiteNav />
-      <div className="page">
-        <div className="breadcrumbs">
+      <div className="page-wide">
+        <nav className="breadcrumbs" aria-label="Breadcrumb">
           <Link href="/trademarks">Trademarks</Link>
-        </div>
+        </nav>
         {!canRead ? (
-          <div className="locked-content">
-            Sign in with a Base or Premium subscription to view this trademark.{' '}
-            <Link href="/account">Sign in</Link>
-          </div>
+          <AccessPanel
+            title="See this filing"
+            description="Subscribers can see the mark, its owner, goods and status, and follow it to the USPTO record."
+            signedIn={!!user}
+          />
         ) : (
           <TrademarkDetail payload={payload} id={id} user={user} />
         )}
@@ -48,10 +39,10 @@ export default async function TrademarkDetailPage({ params }: { params: Promise<
 function Fact({ label, value }: { label: string; value: React.ReactNode }) {
   if (value === null || value === undefined || value === '') return null
   return (
-    <tr>
-      <th>{label}</th>
-      <td>{value}</td>
-    </tr>
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
   )
 }
 
@@ -76,61 +67,75 @@ async function TrademarkDetail({
 
   return (
     <>
-      <div style={{ marginBottom: 8 }}>
-        <StatusBadge status={trademarkStatusPill(trademark)} />
-      </div>
-      <h1>{trademark.title}</h1>
-      <p className="excerpt-meta">
-        {trademark.owner}
-        {trademark.class ? ` · Class ${trademark.class}` : null}
-        {trademark.serialNumber ? ` · Serial ${trademark.serialNumber}` : null}
-      </p>
-
-      {image?.url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={image.url}
-          alt={image.alt || trademark.title}
-          style={{ maxWidth: 320, marginBottom: 16, border: '1px solid var(--nrc-border)', borderRadius: 8, padding: 12, background: '#fff' }}
-        />
-      )}
-
-      <div className="card">
-        <table>
-          <tbody>
+      <header className="edition-article-header">
+        <p className="edition-meta">
+          <StatusBadge status={trademarkStatusPill(trademark)} />
+          {trademark.class ? ` Class ${trademark.class}` : null}
+          {trademark.serialNumber ? `, serial ${trademark.serialNumber}` : null}
+        </p>
+        <h1>{trademark.title}</h1>
+        {trademark.owner && <p className="edition-deck">{trademark.owner}</p>}
+      </header>
+      <div className="edition-content-grid">
+        <div>
+          {image?.url ? (
+            <figure className="edition-trademark-image">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={image.url} alt={image.alt || `${trademark.title} mark`} />
+            </figure>
+          ) : (
+            <p className="muted">No design image is recorded for this filing.</p>
+          )}
+          {trademark.goods && (
+            <section className="edition-section edition-trademark-goods">
+              <h2>Goods and services</h2>
+              <p>{trademark.goods}</p>
+            </section>
+          )}
+          {usptoUrl && (
+            <a href={usptoUrl} target="_blank" rel="noreferrer" className="btn btn-secondary">
+              View the USPTO record ↗
+            </a>
+          )}
+        </div>
+        <aside>
+          <dl className="edition-facts">
             <Fact label="Owner address" value={trademark.ownerAddress} />
             <Fact
-              label="Style / Design"
-              value={trademark.style || trademark.design ? `${trademark.style ?? '—'} / ${trademark.design ?? '—'}` : null}
+              label="Style and design"
+              value={
+                trademark.style || trademark.design
+                  ? [trademark.style, trademark.design].filter(Boolean).join(', ')
+                  : null
+              }
             />
             <Fact label="Filed" value={trademark.filedDate ? formatDate(trademark.filedDate) : null} />
-            <Fact label="Published" value={trademark.publishedDate ? formatDate(trademark.publishedDate) : null} />
+            <Fact
+              label="Published"
+              value={trademark.publishedDate ? formatDate(trademark.publishedDate) : null}
+            />
             <Fact
               label="Registered"
               value={
                 trademark.registeredDate
-                  ? `${formatDate(trademark.registeredDate)}${trademark.registrationNumber ? ` (No. ${trademark.registrationNumber})` : ''}`
+                  ? `${formatDate(trademark.registeredDate)}${trademark.registrationNumber ? `, no. ${trademark.registrationNumber}` : ''}`
                   : null
               }
             />
-            <Fact label="Cancelled" value={trademark.cancelledDate ? formatDate(trademark.cancelledDate) : null} />
+            <Fact
+              label="Cancelled"
+              value={trademark.cancelledDate ? formatDate(trademark.cancelledDate) : null}
+            />
             <Fact
               label="Renewed"
               value={
                 trademark.renewedDate
-                  ? `${formatDate(trademark.renewedDate)}${trademark.renewal?.owner ? ` — ${trademark.renewal.owner}` : ''}`
+                  ? `${formatDate(trademark.renewedDate)}${trademark.renewal?.owner ? `, by ${trademark.renewal.owner}` : ''}`
                   : null
               }
             />
-          </tbody>
-        </table>
-        {usptoUrl && (
-          <p style={{ marginTop: 16, marginBottom: 0 }}>
-            <a href={usptoUrl} target="_blank" rel="noreferrer">
-              View on USPTO →
-            </a>
-          </p>
-        )}
+          </dl>
+        </aside>
       </div>
     </>
   )

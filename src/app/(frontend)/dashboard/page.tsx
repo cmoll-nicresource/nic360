@@ -11,8 +11,7 @@ import {
 } from '@/components/frontend/Editorial'
 import { frontendContext } from '@/lib/frontendContext'
 import { formatDate } from '@/lib/formatDate'
-import { StatusBadge } from '@/components/StatusBadge'
-import { billStatusPill } from '@/lib/statusPill'
+import { BillRow } from '@/components/frontend/BillRow'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Your briefing' }
@@ -97,14 +96,12 @@ export default async function DashboardPage() {
       <div className="page-wide edition-dashboard">
         <header className="edition-welcome">
           <div>
-            <p className="edition-eyebrow">
-              YOUR INDUSTRY BRIEFING / {formatDate(new Date().toISOString())}
-            </p>
-            <h1>Good to see you, {user.firstName}.</h1>
-            <p>The latest reporting, policy developments, and intelligence in one place.</p>
+            <p className="edition-meta">{formatDate(new Date().toISOString())}</p>
+            <h1>Good to see you, {user.firstName}</h1>
+            <p>The latest briefing, legislation, news and data for your subscription.</p>
           </div>
           <Link href="/account" className="edition-subscription">
-            {plan === 'premium' ? 'Premium' : 'Base'} subscriber <span>Manage your preferences ↗</span>
+            {plan === 'premium' ? 'Premium' : 'Base'} subscriber <span>Manage your preferences</span>
           </Link>
         </header>
         <nav className="edition-shortcuts" aria-label="Explore intelligence">
@@ -118,14 +115,13 @@ export default async function DashboardPage() {
             ['/events', 'Events'],
           ].map(([href, label]) => (
             <Link key={href} href={href}>
-              {label} ↗
+              {label}
             </Link>
           ))}
         </nav>
         <div className="edition-briefing-grid">
           <section>
             <SectionHeading
-              eyebrow="START HERE"
               title="Your latest briefing"
               href="/publications"
             />
@@ -136,16 +132,10 @@ export default async function DashboardPage() {
             )}
           </section>
           <section className="edition-policy-panel">
-            <SectionHeading eyebrow="POLICY WATCH" title="Latest legislation" href="/bills" />
+            <SectionHeading title="Latest legislation" href="/bills" />
             {bills.docs.length ? (
               bills.docs.map((bill) => (
-                <Link href={`/bills/${bill.id}`} className="edition-policy-row" key={bill.id}>
-                  <span className="edition-meta">
-                    {bill.billNumber} · {formatDate(bill.billDate)}
-                  </span>
-                  <h3>{bill.title}</h3>
-                  <StatusBadge status={billStatusPill(bill)} />
-                </Link>
+                <BillRow bill={bill} key={bill.id} compact />
               ))
             ) : (
               <p className="muted">No published legislation yet.</p>
@@ -154,27 +144,25 @@ export default async function DashboardPage() {
         </div>
         <div className="edition-content-grid">
           <section>
-            <SectionHeading eyebrow="THE NEWS DESK" title="Across the industry" href="/articles" />
+            <SectionHeading title="Latest news" href="/articles" />
             {news.docs.map((article) => (
               <NewsRow key={article.id} article={article} summary />
             ))}
           </section>
           <aside>
             <SectionHeading
-              eyebrow="MARKETS & TRADE"
-              title="New in intelligence"
+              title="New data and reports"
               href="/datasets"
             />
             {trade && <IssueCard issue={trade} />}
             {datasets.docs.map((dataset) => (
               <Link href={`/datasets/${dataset.slug}`} className="edition-update" key={dataset.id}>
-                <span className="edition-eyebrow">{dataset.category}</span>
                 <h3>{dataset.title}</h3>
                 <p className="edition-meta">
                   {dataset.lastImport?.importedAt
                     ? `Updated ${formatDate(dataset.lastImport.importedAt)}`
                     : 'Explore dataset'}
-                  {!canReadData && ' · Premium'}
+                  {!canReadData && ', included with Premium'}
                 </p>
               </Link>
             ))}
@@ -189,7 +177,6 @@ export default async function DashboardPage() {
         {!!rest.length && (
           <section className="edition-section">
             <SectionHeading
-              eyebrow="THE READING ROOM"
               title="Latest editions"
               href="/publications"
             />

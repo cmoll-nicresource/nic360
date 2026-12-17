@@ -1,4 +1,4 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
 import { AccessPanel, GuideCover } from '@/components/frontend/Editorial'
 import { frontendContext } from '@/lib/frontendContext'
@@ -33,9 +33,8 @@ export default async function GuidesPage() {
       <header className="header-band header-band--photographic">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">THE REFERENCE SHELF</p>
             <h1>Guides</h1>
-            <p>In-depth guides to the tax, trade and regulatory frameworks shaping your work.</p>
+            <p>Reference guides to tobacco and nicotine tax, trade and regulation, with downloads.</p>
           </div>
           {guides && (
             <span className="header-band-meta">
@@ -54,9 +53,10 @@ export default async function GuidesPage() {
       <div className="page-wide">
         {!canRead ? (
           <AccessPanel
-            title="A reference library for your industry."
-            description="Sign in to browse the guides included in your company’s subscription. Most guides require Premium."
+            title="Browse the guides"
+            description="Subscribers can read each guide online and download it. Most guides are included with Premium; some are included with Base."
             premium
+            signedIn={!!user}
           />
         ) : (
           <div className="edition-guide-grid">
@@ -65,12 +65,12 @@ export default async function GuidesPage() {
                 <GuideCover guide={guide} />
                 <div>
                   <span className="edition-eyebrow">
-                    {guide.requiresPremium ? 'Premium reference' : 'Subscriber reference'}
+                    {guide.requiresPremium ? 'Premium' : 'Base and Premium'}
                   </span>
                   <h2>{guide.title}</h2>
                   <p className="muted">{guide.description}</p>
                   <p className="edition-meta">Updated {formatDate(guide.updatedAt)}</p>
-                  <span className="edition-text-link">Explore guide & download ↗</span>
+                  <span className="edition-text-link">Read and download</span>
                 </div>
               </Link>
             ))}

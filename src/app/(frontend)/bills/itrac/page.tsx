@@ -12,7 +12,7 @@ export const metadata = {
 }
 
 export default async function StateNetITracPage() {
-  const { canRead } = await frontendContext()
+  const { user, canRead } = await frontendContext()
   const portalUrl = canRead ? stateNetITracUrl() : null
   return (
     <>
@@ -20,23 +20,25 @@ export default async function StateNetITracPage() {
       <header className="header-band">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">LEGISLATION</p>
             <h1>StateNet iTrac</h1>
-            <p>Explore the StateNet legislative portal within Nicotine360.</p>
+            <p>The StateNet legislative portal, inside Nicotine360.</p>
           </div>
         </div>
       </header>
       <div className="page-wide">
         <LegislationNav active="itrac" />
         {!canRead ? (
-          <AccessPanel title="Legislative intelligence for your team."
-            description="Sign in with a Base or Premium subscription to access the StateNet iTrac portal." />
+          <AccessPanel
+            title="Open the portal"
+            description="Subscribers can search and follow legislation in StateNet iTrac without leaving the site."
+            signedIn={!!user}
+          />
         ) : portalUrl ? (
           <section className="itrac-portal" aria-label="StateNet iTrac portal">
             <div className="itrac-portal-toolbar">
               <h2>Legislative portal</h2>
               <a href={portalUrl} target="_blank" rel="noopener noreferrer" className="edition-text-link">
-                Open portal in a new tab ↗
+                Open in a new tab ↗
               </a>
             </div>
             <iframe src={portalUrl} title="StateNet iTrac legislative portal" loading="lazy"
@@ -46,7 +48,7 @@ export default async function StateNetITracPage() {
           <div className="edition-empty">
             <h2>The legislative portal is currently unavailable.</h2>
             <p>You can continue exploring tracked legislation in the bill library.</p>
-            <Link href="/bills" className="edition-text-link">Browse the bill library ↗</Link>
+            <Link href="/bills" className="edition-text-link">Browse the bill library</Link>
           </div>
         )}
       </div>

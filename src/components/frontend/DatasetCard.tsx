@@ -8,10 +8,6 @@ export async function DatasetCard({ dataset }: { dataset: Dataset }) {
   const preview = await datasetPreview(dataset)
   return (
     <Link href={`/datasets/${dataset.slug}`} className="edition-dataset-card">
-      <div className="edition-dataset-top">
-        <span className="edition-eyebrow">{dataset.category}</span>
-        <span aria-hidden="true">↗</span>
-      </div>
       <h3>{dataset.title}</h3>
       <p className="muted">{dataset.description}</p>
       {preview && (
@@ -30,7 +26,7 @@ export async function DatasetCard({ dataset }: { dataset: Dataset }) {
             <div className="edition-data-preview">
               <DataBars bars={preview.bars} percent={preview.metric?.type === 'percent'} compact />
               <p>
-                {preview.metric?.label} · first {preview.bars.length} numeric records
+                {preview.metric?.label}, first {preview.bars.length} numeric records
               </p>
             </div>
           )}
@@ -42,7 +38,11 @@ export async function DatasetCard({ dataset }: { dataset: Dataset }) {
             ? `Updated ${formatDate(dataset.lastImport.importedAt)}`
             : 'Reference dataset'}
         </span>
-        <span>{preview ? 'Explore data →' : 'Premium →'}</span>
+        <span>
+          {dataset.lastImport?.rowCount
+            ? `${dataset.lastImport.rowCount.toLocaleString()} records`
+            : `${dataset.columns.length} columns`}
+        </span>
       </div>
     </Link>
   )

@@ -16,7 +16,7 @@ describe('billStatusPill', () => {
 
   it('is Failed for dead-bill keywords', () => {
     expect(billStatusPill({ statusText: 'Bill failed in committee' })).toEqual({ label: 'Failed', variant: 'grey' })
-    expect(billStatusPill({ statusText: 'Vetoed by Governor' })).toEqual({ label: 'Failed', variant: 'grey' })
+    expect(billStatusPill({ statusText: 'Died in Committee' })).toEqual({ label: 'Failed', variant: 'grey' })
   })
 
   it('is Passed one chamber when statusText says passed but nothing is enacted', () => {
@@ -26,9 +26,24 @@ describe('billStatusPill', () => {
     })
   })
 
-  it('defaults to Introduced', () => {
+  it('says Vetoed rather than Failed for a veto', () => {
+    expect(billStatusPill({ statusText: 'Vetoed by Governor' })).toEqual({ label: 'Vetoed', variant: 'grey' })
+  })
+
+  it('distinguishes both chambers from one', () => {
+    expect(billStatusPill({ statusText: 'Passed Both Houses' })).toEqual({
+      label: 'Passed both chambers',
+      variant: 'amber',
+    })
+  })
+
+  it('treats approval text without dates as enacted', () => {
+    expect(billStatusPill({ statusText: 'Approved: Chapter No. 9' })).toEqual({ label: 'Enacted', variant: 'green' })
+  })
+
+  it('reads committee status and defaults to Introduced', () => {
     expect(billStatusPill({ statusText: 'Introduced and referred to committee' })).toEqual({
-      label: 'Introduced',
+      label: 'In committee',
       variant: 'blue',
     })
     expect(billStatusPill({})).toEqual({ label: 'Introduced', variant: 'blue' })

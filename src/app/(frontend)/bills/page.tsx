@@ -1,32 +1,27 @@
-import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
-import { getPayload } from 'payload'
-import React from 'react'
+import type { Where } from 'payload'
 import { SiteNav } from '@/components/SiteNav'
-import { LawIcon } from '@/components/brandIcons'
 import { EditorialPhoto } from '@/components/frontend/EditorialPhoto'
 import { LegislationNav } from '@/components/frontend/LegislationNav'
-
-import config from '@/payload.config'
-import { getSubscriptionPlan, planSatisfies } from '@/access/subscriptionPlan'
+import { BillRow } from '@/components/frontend/BillRow'
 import { ExcerptFilterBar } from '@/components/ExcerptFilterBar'
+import { Pagination } from '@/components/Pagination'
+import { frontendContext } from '@/lib/frontendContext'
 import {
   excerptFiltersToQueryString,
   excerptWhere,
   parseExcerptFilters,
 } from '@/lib/excerptFilters'
-import { formatDate } from '@/lib/formatDate'
+import { US_JURISDICTIONS, parseStateCode, stateBillWhere } from '@/lib/billJurisdiction'
 import { searchColumnsForIds, sortByIdOrder } from '@/lib/fullTextSearch'
 import { PAGE_SIZE, parsePage } from '@/lib/pagination'
-import { Pagination } from '@/components/Pagination'
-import { StatusBadge } from '@/components/StatusBadge'
-import { billStatusPill } from '@/lib/statusPill'
 import type { Bill } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Legislation',
-  description: 'Legislation tracked via StateNet, summarized and categorized.',
+  description:
+    'State, federal and international bills and regulations on tobacco and nicotine, tracked through StateNet.',
 }
 
 export default async function BillsPage({
@@ -36,19 +31,9 @@ export default async function BillsPage({
 }) {
   const resolvedSearchParams = await searchParams
   const filters = parseExcerptFilters(resolvedSearchParams)
+  const state = parseStateCode(resolvedSearchParams.state)
   const page = parsePage(resolvedSearchParams.page)
-
-  const headers = await getHeaders()
-  const payloadConfig = await config
-  const payload = await getPayload({ config: payloadConfig })
-  const { user } = await payload.auth({ headers })
-
-  const isStaff = !!user && 'collection' in user && user.collection === 'staff'
-  const plan =
-    user && 'collection' in user && user.collection === 'users'
-      ? await getSubscriptionPlan(user, payload)
-      : 'none'
-  const canReadFull = isStaff || planSatisfies(plan, 'base')
+  const { payload, user, canRead } = await frontendContext()
 
   const [
     { docs: sectors },
@@ -60,11 +45,18 @@ export default async function BillsPage({
     payload.find({ collection: 'sectors', limit: 100, sort: 'name', overrideAccess: true }),
     payload.find({ collection: 'products', limit: 100, sort: 'name', overrideAccess: true }),
     payload.find({ collection: 'subjects', limit: 200, sort: 'name', overrideAccess: true }),
-    payload.find({ collection: 'locations', limit: 200, sort: 'name', overrideAccess: true }),
+    payload.find({ collection: 'locations', limit: 0, pagination: false, sort: 'name', overrideAccess: true }),
     payload.count({ collection: 'bills', where: { _status: { equals: 'published' } }, overrideAccess: true }),
   ])
 
-  const baseWhere = excerptWhere(filters, 'billDate')
+  const stateName = state ? US_JURISDICTIONS[state] : null
+  const stateLocation = stateName
+    ? locations.find((l) => l.level === 'state' && l.name === stateName)
+    : null
+  const conditions: Where[] = [excerptWhere(filters, 'billDate')]
+  if (state) conditions.push(stateBillWhere(state, stateLocation?.id ?? null, new Date().getFullYear() + 1))
+  const baseWhere: Where = { and: conditions.filter((w) => Object.keys(w).length) }
+
   let bills: Bill[] = []
   let totalDocs = 0
   let totalPages = 1
@@ -79,7 +71,7 @@ export default async function BillsPage({
     if (rankedIds.length > 0) {
       const { docs } = await payload.find({
         collection: 'bills',
-        where: { and: [baseWhere, { id: { in: rankedIds } }].filter((w) => Object.keys(w).length) },
+        where: { and: [baseWhere, { id: { in: rankedIds } }] },
         depth: 1,
         limit: 100,
         user,
@@ -104,25 +96,22 @@ export default async function BillsPage({
     totalPages = result.totalPages
   }
 
-  const queryString = excerptFiltersToQueryString(filters)
+  const query = new URLSearchParams(excerptFiltersToQueryString(filters))
+  if (state) query.set('state', state)
+  const queryString = query.toString()
+  const withoutState = excerptFiltersToQueryString(filters)
 
   return (
     <>
       <SiteNav />
-      <div className="header-band header-band--photographic">
+      <header className="header-band header-band--photographic">
         <div className="header-band-inner">
           <div>
-            <p className="header-band-eyebrow">Tracking</p>
-            <h1 className="page-heading">
-              <span className="icon-badge">
-                <LawIcon />
-              </span>
-              Legislation
-            </h1>
+            <h1>Legislation</h1>
             <p>
-              Legislation tracked via StateNet, summarized and categorized.
-              {!canReadFull &&
-                ' Sign in with a Base or Premium subscription to read full abstracts and text.'}
+              State, federal and international bills and regulations on tobacco and nicotine,
+              tracked through StateNet.
+              {!canRead && ' Subscribers can read each bill’s abstract and full text.'}
             </p>
           </div>
           <span className="header-band-meta">{totalBills.toLocaleString()} bills tracked</span>
@@ -134,54 +123,65 @@ export default async function BillsPage({
             sizes="(max-width: 700px) 100vw, 360px"
           />
         </div>
-      </div>
-      <div className="page">
+      </header>
+      <div className="page-wide">
         <LegislationNav active="bills" />
-        <ExcerptFilterBar
-          basePath="/bills"
-          sectors={sectors}
-          products={products}
-          subjects={subjects}
-          locations={locations}
-          filters={filters}
-        />
-
-        <div className="card">
-          {bills.length === 0 && <p className="muted">No bills match these filters.</p>}
-          {bills.map((b) => {
-            const jurisdiction = b.locations?.find((l) => typeof l === 'object')
-            const jurisdictionName =
-              jurisdiction && typeof jurisdiction === 'object'
-                ? jurisdiction.name
-                : b.governmentLevel
-            return (
-              <Link key={b.id} href={`/bills/${b.id}`} className="excerpt-list-item">
-                <div
-                  className="excerpt-meta"
-                  style={{ marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}
-                >
-                  <span className="tag-pill tnum">{b.billNumber}</span>
-                  <StatusBadge status={billStatusPill(b)} />
-                </div>
-                <h3>{b.title}</h3>
-                <div className="excerpt-meta">
-                  {jurisdictionName}
-                  {b.billDate ? <span className="dot">·</span> : null}
-                  {b.billDate ? formatDate(b.billDate) : null}
-                </div>
-              </Link>
-            )
-          })}
+        <div className="edition-news-layout">
+          <aside className="edition-filter-column">
+            <ExcerptFilterBar
+              basePath="/bills"
+              sectors={sectors}
+              products={products}
+              subjects={subjects}
+              locations={locations}
+              filters={filters}
+            />
+          </aside>
+          <section>
+            <div className="edition-results-heading">
+              <span>
+                {filters.keyword
+                  ? `Search results for “${filters.keyword}”`
+                  : stateName
+                    ? `Bills from ${stateName}`
+                    : 'Most recent first'}
+              </span>
+              <span>{totalDocs.toLocaleString()} bills</span>
+            </div>
+            {stateName && (
+              <p className="filter-summary">
+                <span className="filter-pill">
+                  {stateName}
+                  <a
+                    href={`/bills${withoutState ? `?${withoutState}` : ''}`}
+                    aria-label={`Remove ${stateName} filter`}
+                  >
+                    ×
+                  </a>
+                </span>
+              </p>
+            )}
+            {bills.map((bill) => (
+              <BillRow key={bill.id} bill={bill} />
+            ))}
+            {!bills.length && (
+              <div className="edition-empty">
+                <h2>No bills match these filters.</h2>
+                <p>Try a broader keyword or remove a filter.</p>
+                <Link href="/bills">Show all bills</Link>
+              </div>
+            )}
+            {!filters.keyword && (
+              <Pagination
+                basePath={`/bills${queryString ? `?${queryString}` : ''}`}
+                page={page}
+                totalPages={totalPages}
+                totalDocs={totalDocs}
+                pageSize={PAGE_SIZE}
+              />
+            )}
+          </section>
         </div>
-        {!filters.keyword && (
-          <Pagination
-            basePath={`/bills${queryString ? `?${queryString}` : ''}`}
-            page={page}
-            totalPages={totalPages}
-            totalDocs={totalDocs}
-            pageSize={PAGE_SIZE}
-          />
-        )}
       </div>
     </>
   )

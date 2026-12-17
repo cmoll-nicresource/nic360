@@ -1,17 +1,34 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { EventCard, NewsRow, SectionHeading } from '@/components/frontend/Editorial'
+import { BillRow } from '@/components/frontend/BillRow'
+import { StateActivityMap } from '@/components/frontend/StateActivityMap'
 import { frontendContext } from '@/lib/frontendContext'
-import { formatDate } from '@/lib/formatDate'
+import { stateBillCounts } from '@/lib/stateActivity'
 import { EditorialPhoto } from '@/components/frontend/EditorialPhoto'
 export const dynamic = 'force-dynamic'
+const CATEGORY_LABELS: Record<string, string> = {
+  policy: 'Policy and tax',
+  markets: 'Markets',
+  trade: 'Trade',
+}
 export default async function HomePage() {
-  const { payload, user, isStaff } = await frontendContext()
+  const { payload, user, isStaff, now } = await frontendContext()
   if (user?.collection === 'users') redirect('/dashboard')
   const published = { _status: { equals: 'published' as const } }
-  const [news, bills, datasets, events, articlesCount, billsCount, trademarksCount, researchCount] =
-    await Promise.all([
+  const yearAgo = new Date(Date.parse(now) - 365 * 24 * 60 * 60 * 1000).toISOString()
+  const [
+    news,
+    bills,
+    datasets,
+    events,
+    articlesCount,
+    billsCount,
+    trademarksCount,
+    researchCount,
+    recentBills,
+  ] = await Promise.all([
       payload.find({
         collection: 'articles',
         where: published,
@@ -25,8 +42,8 @@ export default async function HomePage() {
         collection: 'bills',
         where: published,
         sort: '-billDate',
-        limit: 2,
-        depth: 0,
+        limit: 3,
+        depth: 1,
         user,
         overrideAccess: false,
       }),
@@ -49,102 +66,75 @@ export default async function HomePage() {
       payload.count({ collection: 'bills', where: published, overrideAccess: false }),
       payload.count({ collection: 'trademarks', where: published, overrideAccess: true }),
       payload.count({ collection: 'research', where: published, overrideAccess: false }),
+      // Titles and locations only: enough to place each bill on the state map.
+      payload.find({
+        collection: 'bills',
+        where: { and: [published, { billDate: { greater_than_equal: yearAgo } }] },
+        select: { title: true, billNumber: true, locations: true },
+        depth: 1,
+        pagination: false,
+        limit: 0,
+        user,
+        overrideAccess: false,
+      }),
     ])
+  const { counts: stateCounts } = stateBillCounts(recentBills.docs)
+  const mappedBills = Object.values(stateCounts).reduce((sum, count) => sum + count, 0)
+  const stateCount = Object.keys(stateCounts).length
   return (
     <>
       <SiteNav />
       <header className="edition-home-hero">
         <div className="edition-home-hero-inner">
           <div>
-            <p className="edition-eyebrow">NICOTINE360 / INDUSTRY INTELLIGENCE</p>
-            <h1>
-              Clarity in a<br />
-              changing industry.
-            </h1>
+            <h1>News, legislation and data for the nicotine and tobacco trade</h1>
             <p className="edition-hero-deck">
-              The reporting, policy intelligence and market data you need to see what’s
-              happening—and what comes next.
+              {articlesCount.totalDocs.toLocaleString()} news reports,{' '}
+              {billsCount.totalDocs.toLocaleString()} bills,{' '}
+              {trademarksCount.totalDocs.toLocaleString()} trademark filings and{' '}
+              {researchCount.totalDocs.toLocaleString()} research papers, searchable in one place.
             </p>
+            <form action="/search" method="get" className="edition-hero-search" role="search">
+              <label htmlFor="home-search" className="visually-hidden">
+                Search Nicotine360
+              </label>
+              <input
+                id="home-search"
+                type="search"
+                name="q"
+                minLength={2}
+                maxLength={160}
+                placeholder="Search news, bills, data and guides"
+              />
+              <button type="submit" className="btn">
+                Search
+              </button>
+            </form>
             <div className="edition-actions">
               <Link href={isStaff ? '/admin' : '/signup'} className="btn btn-access">
                 {isStaff ? 'Open staff workspace' : 'Get access'}
               </Link>
               <Link href="/articles" className="edition-hero-link">
-                Explore the latest news ↗
+                Read the latest news
               </Link>
             </div>
             <p className="edition-hero-note">
-              Independent industry intelligence from the Nicotine Resource Consortium.
+              Published by the Nicotine Resource Consortium, a 501(c)(6) trade organization.
             </p>
           </div>
-          <div className="edition-product-window">
-            <div className="edition-product-brief">
-              <p className="edition-eyebrow">ON THE NEWS DESK</p>
-              {news.docs[0] ? (
-                <Link href={`/articles/${news.docs[0].id}`}>
-                  <span className="edition-meta">
-                    {formatDate(news.docs[0].sourceDate || news.docs[0].createdAt)}
-                  </span>
-                  <h2>{news.docs[0].title}</h2>
-                  <span className="edition-text-link">Explore the reporting ↗</span>
-                </Link>
-              ) : (
-                <h2>Follow the stories shaping your market.</h2>
-              )}
-            </div>
-            <div className="edition-product-bottom">
-              <div>
-                <p className="edition-eyebrow">POLICY WATCH</p>
-                {bills.docs[0] ? (
-                  <Link href={`/bills/${bills.docs[0].id}`}>
-                    <span className="edition-meta">{bills.docs[0].billNumber}</span>
-                    <h3>{bills.docs[0].title}</h3>
-                  </Link>
-                ) : (
-                  <h3>Track legislation across markets.</h3>
-                )}
-              </div>
-              <div>
-                <p className="edition-eyebrow">THE DATA DESK</p>
-                {datasets.docs[0] ? (
-                  <Link href={`/datasets/${datasets.docs[0].slug}`}>
-                    <h3>{datasets.docs[0].title}</h3>
-                    <span className="edition-meta">{datasets.docs[0].lastImport?.importedAt
-                      ? `Updated ${formatDate(datasets.docs[0].lastImport.importedAt)}`
-                      : 'Charts · Tables · Downloads'}</span>
-                  </Link>
-                ) : (
-                  <h3>Market, tax & trade data.</h3>
-                )}
-              </div>
-            </div>
-          </div>
+          <section className="edition-hero-map" aria-labelledby="hero-map-heading">
+            <h2 id="hero-map-heading">Where new bills were introduced</h2>
+            <StateActivityMap
+              counts={stateCounts}
+              caption={`${mappedBills.toLocaleString()} bills in ${stateCount} states and territories over the last 12 months. Select a state to see its bills.`}
+            />
+          </section>
         </div>
       </header>
-      <div className="edition-proof-strip">
-        <div>
-          {[
-            [articlesCount.totalDocs, 'articles indexed'],
-            [billsCount.totalDocs, 'bills tracked'],
-            [trademarksCount.totalDocs, 'trademark filings'],
-            [researchCount.totalDocs, 'research papers'],
-          ].map(([count, label]) => (
-            <p key={label}>
-              <strong>{Number(count).toLocaleString()}</strong>
-              <span>{label}</span>
-            </p>
-          ))}
-        </div>
-      </div>
       <div className="page-wide">
         <div className="edition-content-grid edition-home-news">
           <section>
-            <SectionHeading
-              eyebrow="FROM THE NEWS DESK"
-              title="The industry, in focus."
-              href="/articles"
-              action="All news"
-            />
+            <SectionHeading title="Latest news" href="/articles" action="All news" />
             {news.docs.map((article) => (
               <NewsRow article={article} key={article.id} />
             ))}
@@ -156,29 +146,20 @@ export default async function HomePage() {
               decorative
               sizes="(max-width: 900px) 100vw, 400px"
             />
-            <SectionHeading eyebrow="POLICY & REGULATION" title="On the agenda" href="/bills" />
+            <SectionHeading title="New legislation" href="/bills" action="All legislation" />
             {bills.docs.map((bill) => (
-              <Link href={`/bills/${bill.id}`} className="edition-policy-row" key={bill.id}>
-                <span className="edition-meta">
-                  {bill.billNumber} · {formatDate(bill.billDate)}
-                </span>
-                <h3>{bill.title}</h3>
-              </Link>
+              <BillRow bill={bill} key={bill.id} compact />
             ))}
             <Link href="/trademarks" className="edition-text-link">
-              Explore trademark intelligence ↗
+              Weekly trademark filings
             </Link>
           </aside>
         </div>
         <section className="edition-section">
-          <SectionHeading
-            eyebrow="RESEARCH & ANALYSIS"
-            title="Go beyond the headline."
-            href="/datasets"
-            action="Explore all data"
-          >
+          <SectionHeading title="Market and trade data" href="/datasets" action="All datasets">
             <p className="muted">
-              From market share to international trade, put the figures in context.
+              Market share, tax rates and international trade, with charts, complete tables and
+              downloads for Premium subscribers.
             </p>
           </SectionHeading>
           <EditorialPhoto
@@ -193,18 +174,20 @@ export default async function HomePage() {
                 className="edition-home-data"
                 key={dataset.id}
               >
-                <span className="edition-eyebrow">{dataset.category}</span>
+                <span className="edition-eyebrow">
+                  {CATEGORY_LABELS[dataset.category || ''] || 'Data'}
+                </span>
                 <h3>{dataset.title}</h3>
                 <p>{dataset.description}</p>
-                <span className="edition-text-link">Explore dataset ↗</span>
               </Link>
             ))}
           </div>
         </section>
         <section className="edition-section">
-          <SectionHeading eyebrow="DAILY · WEEKLY · MONTHLY" title="Publications"
-            href="/publications" action="All publications">
-            <p className="muted">Recurring briefings and reports, with the latest edition and past issues in one place.</p>
+          <SectionHeading title="Publications" href="/publications" action="All publications">
+            <p className="muted">
+              Daily, weekly and monthly briefings and reports, with every past issue.
+            </p>
           </SectionHeading>
           <div className="edition-publication-topics">
             {[
@@ -215,7 +198,7 @@ export default async function HomePage() {
               <Link key={anchor} href={`/publications#${anchor}`}>
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <span className="edition-text-link">Explore editions ↗</span>
+
               </Link>
             ))}
           </div>
@@ -227,27 +210,21 @@ export default async function HomePage() {
             sizes="(max-width: 600px) 100vw, 420px"
           />
           <div>
-            <p className="edition-eyebrow">REFERENCE GUIDES</p>
-            <h2>Keep the essentials close.</h2>
+            <h2>Reference guides</h2>
             <p>
               In-depth references to the tax, trade and regulatory frameworks shaping your work.
               Browse each guide and download the resources you need.
             </p>
             <div className="edition-actions">
               <Link href="/guides" className="btn btn-secondary">
-                Explore guides ↗
+                Browse guides
               </Link>
             </div>
           </div>
         </section>
         {!!events.docs.length && (
           <section className="edition-section">
-            <SectionHeading
-              eyebrow="CONVERSATIONS & CONNECTIONS"
-              title="Meet the industry."
-              href="/events"
-              action="All events"
-            />
+            <SectionHeading title="Upcoming events" href="/events" action="All events" />
             <div className="edition-event-grid">
               {events.docs.map((event) => (
                 <EventCard event={event} key={event.id} />
@@ -256,18 +233,15 @@ export default async function HomePage() {
           </section>
         )}
         <section className="edition-section edition-plans" id="membership">
-          <SectionHeading
-            eyebrow="COMPANY-WIDE INTELLIGENCE"
-            title="The right access for your team."
-          >
+          <SectionHeading title="Subscriptions">
             <p className="muted">
-              Use your work email. If your company subscribes, your access follows you.
+              Subscriptions cover a whole company. Sign up with your work email and your access
+              follows your company’s plan.
             </p>
           </SectionHeading>
           <div className="edition-plan-grid">
             <div>
-              <span className="edition-eyebrow">BASE</span>
-              <h3>Stay informed.</h3>
+              <h3>Base</h3>
               <p>
                 News excerpts, legislative intelligence, trademark filings and the publication
                 library.
@@ -282,8 +256,7 @@ export default async function HomePage() {
               </a>
             </div>
             <div>
-              <span className="edition-eyebrow">PREMIUM</span>
-              <h3>See the whole picture.</h3>
+              <h3>Premium</h3>
               <p>Everything in Base, with the data and references to take your research further.</p>
               <ul>
                 <li>Market, tax & trade datasets</li>

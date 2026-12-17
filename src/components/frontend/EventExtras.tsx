@@ -135,9 +135,9 @@ export function AddToCalendar({ icsPath, googleUrl }: { icsPath: string; googleU
   return (
     <p className="edition-add-calendar">
       <span>Add to calendar</span>
-      <a href={icsPath}>Outlook / Apple</a>
+      <a href={icsPath}>Outlook or Apple Calendar</a>
       <a href={googleUrl} target="_blank" rel="noreferrer">
-        Google ↗
+        Google Calendar ↗
       </a>
     </p>
   )

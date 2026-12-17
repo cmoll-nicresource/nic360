@@ -1,4 +1,4 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { SiteNav } from '@/components/SiteNav'
 import { EventCard, SectionHeading } from '@/components/frontend/Editorial'
 import { frontendContext } from '@/lib/frontendContext'
@@ -10,7 +10,7 @@ import { eventPath } from '@/lib/eventLinks'
 export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Events',
-  description: 'Conversations and connections across the nicotine industry.',
+  description: 'Nicotine360 industry forums: ATNF, GTNF and InFocus.',
 }
 export default async function EventsPage() {
   const { payload, now: requestTime } = await frontendContext()
@@ -35,11 +35,10 @@ export default async function EventsPage() {
       <header className="header-band">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">CONVERSATIONS & CONNECTIONS</p>
-            <h1>Meet the industry.</h1>
+            <h1>Events</h1>
             <p>
-              Join the people shaping the future of nicotine and tobacco. Conferences, forums and
-              online conversations, open to everyone.
+              The forums we run for the nicotine and tobacco industry, in person and online. Anyone
+              can register; tickets are sold separately from subscriptions.
             </p>
           </div>
         </div>
@@ -48,12 +47,12 @@ export default async function EventsPage() {
         <nav className="edition-shortcuts" aria-label="Our forums">
           {Object.values(CHANNELS).map((channel) => (
             <Link href={channel.homepagePath} key={channel.key}>
-              About {channel.name} ↗
+              About {channel.name}
             </Link>
           ))}
         </nav>
         <SponsorMarquee sponsors={sponsors} />
-        <SectionHeading eyebrow="ON THE CALENDAR" title="Upcoming events" />
+        <SectionHeading title="Upcoming events" />
         <div className="edition-event-grid">
           {upcoming.map((event) => (
             <EventCard key={event.id} event={event} />
@@ -64,7 +63,9 @@ export default async function EventsPage() {
         )}
         {!!past.length && (
           <section className="edition-section">
-            <SectionHeading eyebrow="THE ARCHIVE" title="Past conversations" />
+            <SectionHeading title="Past events">
+              <p className="muted">Registered attendees can watch session replays.</p>
+            </SectionHeading>
             <div className="edition-past-events">
               {past.map((event) => (
                 <Link href={eventPath(event)} key={event.id}>
@@ -72,7 +73,7 @@ export default async function EventsPage() {
                   <h3>{event.name}</h3>
                   <span>
                     {CHANNELS[event.channel].name}
-                    {event.hasReplay ? ' · Attendee replays' : ''} ↗
+                    {event.hasReplay ? ', replays available' : ''}
                   </span>
                 </Link>
               ))}

@@ -1,9 +1,8 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { AccessPanel, PublicationCover } from '@/components/frontend/Editorial'
 import { frontendContext } from '@/lib/frontendContext'
-import { formatDate } from '@/lib/formatDate'
 export const dynamic = 'force-dynamic'
 export default async function PublicationDetailPage({
   params,
@@ -65,13 +64,12 @@ export default async function PublicationDetailPage({
         <header className="edition-library-header">
           <PublicationCover publication={publication} date={issues[0]?.issueDate} compact />
           <div>
-            <p className="edition-eyebrow">{publication.frequency} / PUBLICATION ARCHIVE</p>
             <h1>{publication.title}</h1>
             <p className="edition-deck">{publication.description}</p>
             <div className="edition-actions">
               {issues[0] && (
                 <Link href={`/publications/${slug}/issues/${issues[0].id}`} className="btn">
-                  Read latest edition ↗
+                  Read the latest edition
                 </Link>
               )}
               <Link href="/account" className="btn btn-secondary">
@@ -95,12 +93,10 @@ export default async function PublicationDetailPage({
                   </span>
                   <div>
                     <p className="edition-meta">
-                      {formatDate(issue.issueDate)} ·{' '}
                       {issue.format === 'pdf-report' || issue.format === 'story-digest' ? 'PDF report' : 'Briefing'}
                     </p>
                     <h3>{issue.title}</h3>
                   </div>
-                  <span aria-hidden="true">↗</span>
                 </Link>
               ))}
             </div>

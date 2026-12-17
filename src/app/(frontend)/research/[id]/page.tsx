@@ -52,13 +52,12 @@ export default async function ResearchDetail({
           <span>{journal?.name || 'Journal article'}</span>
         </div>
         <header className="edition-article-header">
-          <p className="edition-eyebrow">THE RESEARCH DESK / {journal?.name}</p>
           <h1>{article.title}</h1>
           {article.authors && <p>{article.authors}</p>}
           <p className="edition-meta">
             {journal?.name}
             {article.publishedDate
-              ? ` · ${formatDate(article.publishedDate)}`
+              ? `, ${formatDate(article.publishedDate)}`
               : ''}
           </p>
         </header>
@@ -82,8 +81,9 @@ export default async function ResearchDetail({
               </>
             ) : (
               <AccessPanel
-                title="Read the research."
-                description="Sign in with an active Base or Premium subscription to read the body and access the DOI link."
+                title="Read the summary"
+                description="Subscribers can read a summary of this article and follow its DOI to the journal."
+                signedIn={!!user}
               />
             )}
           </article>
@@ -93,7 +93,7 @@ export default async function ResearchDetail({
               <ResearchRow key={item.id} article={item} />
             ))}
             <Link href={`/research?journal=${journal?.id ?? article.journal}`}>
-              Browse this journal ↗
+              All articles from this journal
             </Link>
           </aside>
         </div>

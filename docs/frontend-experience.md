@@ -1,10 +1,26 @@
 # User experience refresh
 
-October 15, 2026. The front end now emphasizes current reporting, publication editions and research tools. Brand colors and Inter/Source Serif remain; `src/app/(frontend)/edition.css` supplies the editorial layouts after the shared base stylesheet.
+October 15, 2026. The front end now emphasizes current reporting, publication editions and research tools. Brand colors remain (the typefaces changed on December 17; see below); `src/app/(frontend)/edition.css` supplies the editorial layouts after the shared base stylesheet.
 
 ## October 19 header and homepage refinement
 
 Inter remains the navigation font, now 15px at a consistent medium weight. The header is 72px tall, with padded links and centered spacing; narrower screens use the existing expandable navigation rather than squeezing the full menu. Header and hero access actions share an orange treatment with sufficient text contrast. The hero uses a straight live-content panel with no faux browser dots, rotation, dot-pattern backdrop or decorative data bars. News rows now show semantic publication dates, and secondary metadata is larger and darker. Serif headings and the existing page structure remain. Browser checks cover narrow phones, tablets, the desktop breakpoint, wide screens, and signed-in user/staff headers.
+
+## December 17 design pass
+
+A review against the front-end design guidance removed template habits and fixed legislation display problems. Behavior:
+
+- **Labels and links.** Section labels are sentence case and appear only where they carry information (plan, cadence, forum and date). Headings say what is on the page ("News", "Market and trade data") instead of slogans. The "↗" mark is reserved for links that open another site; internal links have no arrow.
+- **Bill jurisdiction.** Most migrated state bills are indexed only under "United States", and others list the country before the state. `billJurisdiction` (src/lib/billJurisdiction.ts) shows an indexed state first, then the state in the StateNet title code ("(CO26-R.19607)" is Colorado), and says "United States, state level" when neither exists. Titles drop that trailing code because the jurisdiction and number are shown beside them. The underlying index terms are unchanged; tagging bills with their state would also change publication selection and needs a separate, reviewed data repair.
+- **Bill progress.** `billProgress` (src/lib/billProgress.ts) reads milestone, approval/effective dates, StateNet status text and recorded actions into Introduced, In committee, Passed one chamber, Passed both chambers, Enacted (or Proposed, Under review, Adopted for regulations), noting failed and vetoed bills. The status pill and the progress track use it. Earlier, "Passed Both Houses" showed as one chamber and "Approved: Chapter No. 9" as introduced.
+- **Bill history.** Migrated actions lost their sponsor and committee ("Introduced by", "Referred to"); `billActionLabel` completes them, using the bill's sponsor and committee when recorded.
+- **State filter.** `/bills?state=CO` lists a state's bills (indexed under the state or carrying its title code). The homepage map links to it. The location filters now load every location; they previously stopped at 200 alphabetically.
+- **Homepage.** The opening states what Nicotine360 covers with live archive counts, a site search box, and an equal-tile US map of bills introduced in the last 12 months (state from `stateBillCounts`, fixed legend steps). It uses bill titles and locations only, which are public.
+- **Access panels.** `AccessPanel` names the plan that includes the content, offers sign-in and account creation ("Check your access" pointed to signup), or the membership team for signed-in visitors without the plan, and can show a preview of real structure: dataset columns and record count, the trademark table shape and the latest Gazette count, the publication catalog. Protected content itself is never previewed; bill abstracts are usually one sentence, so no teaser is shown.
+- **Legislation and Trademarks** use the shared page header, filter column and results layout. Bill and trademark detail pages use the article layout, with facts and index terms (de-duplicated by name) in the sidebar; trademarks now show their goods and services.
+- **Typefaces.** Newsreader (headlines and reading text, with its optical-size axis loaded so large headings get finer detail) and Libre Franklin (interface, navigation, metadata) replace Inter and Source Serif 4, a pairing common in template sites. Both load through `next/font/google` in `src/app/(frontend)/layout.tsx` as `--font-serif` and `--font-sans`; headline tracking was loosened to suit them. The admin keeps its own fonts.
+- **Page titles.** Bill, article and dataset detail pages set their browser title (bill titles include the bill number).
+- **Accessibility.** A skip link in the site navigation moves focus past the menu. The homepage heading no longer runs two words together for screen readers.
 
 ## Routes and behavior
 

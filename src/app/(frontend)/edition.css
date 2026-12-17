@@ -58,7 +58,7 @@ body {
     Georgia,
     serif;
   margin: 0;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 .edition-section-heading p {
   margin: 8px 0 0;
@@ -102,7 +102,7 @@ body {
 }
 .header-band h1 {
   font-size: clamp(30px, 3.1vw, 42px);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
 }
 .header-band .edition-eyebrow {
   margin-bottom: 12px;
@@ -221,7 +221,7 @@ nav.topnav .nav-right .btn {
   color: #fff;
   font-size: clamp(40px, 4.4vw, 62px);
   line-height: 1.1;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
   margin: 20px 0;
 }
 .edition-hero-deck {
@@ -363,7 +363,7 @@ nav.topnav .nav-right .btn {
     600 32px/1.2 var(--font-serif),
     Georgia,
     serif;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.01em;
 }
 .edition-reference-band p {
   max-width: 55ch;
@@ -1206,7 +1206,7 @@ nav.topnav .nav-right .btn {
   font:
     600 64px/1 var(--font-sans),
     sans-serif;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.04em;
   position: relative;
 }
 .edition-event-visual span {
@@ -2621,4 +2621,566 @@ nav.topnav button.nav-toggle-btn svg {
   .edition-stats dd {
     font-size: 30px;
   }
+}
+
+/* ------------------------------------------------------------------------
+   December 2026 design pass: plain labels, legislation progress, state map,
+   access panels that show what is behind them. Kept last so it settles the
+   shared rules above without raising selector weight.
+   ------------------------------------------------------------------------ */
+
+/* Labels above content carry information (plan, cadence, forum and date) in
+   sentence case; no tracked capitals. */
+.edition-eyebrow,
+.header-band .edition-eyebrow,
+.edition-product-window .edition-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.site-footer-links h4,
+.edition-topic-group h3 {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -60px;
+  z-index: 1000;
+  padding: 10px 16px;
+  background: var(--nrc-navy);
+  color: #fff;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.skip-link:focus {
+  top: 12px;
+}
+.skip-target:focus-visible {
+  outline: none;
+}
+
+/* Homepage opening: what Nicotine360 covers, a search box, and where
+   legislation is moving. */
+.edition-home-hero h1 {
+  font-size: clamp(34px, 3.6vw, 50px);
+  line-height: 1.12;
+  max-width: 18ch;
+  margin: 0 0 18px;
+}
+.edition-hero-search {
+  display: flex;
+  gap: 8px;
+  max-width: 480px;
+  margin: 0 0 22px;
+}
+.edition-hero-search input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid #54738e;
+  border-radius: 6px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--nrc-ink);
+  background: #fff;
+}
+.edition-hero-search .btn {
+  height: 44px;
+  background: #fff;
+  color: var(--nrc-navy);
+  border-color: #fff;
+}
+.edition-hero-search .btn:hover {
+  background: #dfe9f2;
+  border-color: #dfe9f2;
+}
+.edition-hero-map {
+  background: #fff;
+  color: var(--nrc-ink);
+  border-radius: 6px;
+  padding: 24px 24px 18px;
+}
+.edition-hero-map h2 {
+  font:
+    600 22px/1.25 var(--font-serif),
+    Georgia,
+    serif;
+  margin: 0 0 16px;
+  color: var(--nrc-heading);
+}
+
+/* Equal-tile US map. Shades step from no bills to 20 or more. */
+.state-map {
+  margin: 0;
+}
+.state-map-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 3px;
+}
+.state-map-grid li {
+  aspect-ratio: 1;
+  min-width: 0;
+}
+.state-map-grid li > a,
+.state-map-grid li > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.state-map-grid small {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.85;
+}
+.state-map-grid li[data-level='0'] > span {
+  background: #eef2f6;
+  color: #7a8796;
+}
+.state-map-grid li[data-level='1'] > a,
+.state-map-legend i[data-level='1'] {
+  background: #d3e2ef;
+  color: var(--nrc-primary-dark);
+}
+.state-map-grid li[data-level='2'] > a,
+.state-map-legend i[data-level='2'] {
+  background: #9dbfdb;
+  color: #12304f;
+}
+.state-map-grid li[data-level='3'] > a,
+.state-map-legend i[data-level='3'] {
+  background: #3b6e9c;
+  color: #fff;
+}
+.state-map-grid li[data-level='4'] > a,
+.state-map-legend i[data-level='4'] {
+  background: var(--nrc-primary-dark);
+  color: #fff;
+}
+.state-map-legend i[data-level='0'] {
+  background: #eef2f6;
+}
+.state-map-grid li > a:hover {
+  outline: 2px solid var(--nrc-energy);
+  outline-offset: 1px;
+}
+.state-map figcaption {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--nrc-muted);
+}
+.state-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+}
+.state-map-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.state-map-legend i {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+/* Bills in lists: jurisdiction first, title, then how far the bill has got. */
+.edition-bill-row {
+  display: block;
+  color: var(--nrc-ink);
+  padding: 18px 0 20px;
+  border-bottom: 1px solid var(--nrc-border);
+}
+.edition-bill-row .edition-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.edition-bill-row .edition-meta strong {
+  color: var(--nrc-ink);
+  font-weight: 600;
+}
+.edition-bill-row h3 {
+  font:
+    600 19px/1.4 var(--font-serif),
+    Georgia,
+    serif;
+  margin: 6px 0 10px;
+  color: var(--nrc-heading);
+  transition: color 0.15s;
+}
+.edition-bill-row:hover h3 {
+  color: var(--nrc-primary);
+}
+.edition-bill-row--compact h3 {
+  font:
+    600 15px/1.45 var(--font-sans),
+    sans-serif;
+}
+.edition-bill-row--compact {
+  padding: 14px 0 16px;
+}
+
+.bill-progress--compact {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nrc-primary);
+}
+.bill-progress-segments {
+  display: inline-flex;
+  gap: 3px;
+}
+.bill-progress-segments i {
+  width: 18px;
+  height: 6px;
+  border-radius: 2px;
+  background: #dfe6ee;
+}
+.bill-progress-segments i[data-reached] {
+  background: var(--nrc-primary);
+}
+.bill-progress.is-final .bill-progress-segments i[data-reached] {
+  background: var(--status-green-fg);
+}
+.bill-progress.is-final {
+  color: var(--status-green-fg);
+}
+.bill-progress.is-stopped,
+.bill-progress.is-stopped .bill-progress-summary {
+  color: var(--status-grey-fg);
+}
+.bill-progress.is-stopped .bill-progress-segments i[data-reached] {
+  background: #a9b3bf;
+}
+
+.bill-progress--full {
+  margin-top: 26px;
+  max-width: 760px;
+}
+.bill-progress--full ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  counter-reset: none;
+}
+.bill-progress--full li {
+  position: relative;
+  padding-top: 20px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--nrc-muted);
+}
+/* The rail: each stage draws the segment to its right. */
+.bill-progress--full li::before {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #dfe6ee;
+}
+.bill-progress--full li::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #c5d0dc;
+  box-sizing: border-box;
+}
+.bill-progress--full li[data-reached]::before {
+  background: var(--nrc-primary);
+}
+.bill-progress--full li[data-reached]::after {
+  background: var(--nrc-primary);
+  border-color: var(--nrc-primary);
+}
+.bill-progress--full li[aria-current='step']::before {
+  background: linear-gradient(90deg, var(--nrc-primary) 13px, #dfe6ee 13px);
+}
+.bill-progress--full li[aria-current='step'] {
+  color: var(--nrc-ink);
+  font-weight: 600;
+}
+.bill-progress--full li > span {
+  display: block;
+  padding-right: 10px;
+}
+.bill-progress--full.is-final li[data-reached]::before,
+.bill-progress--full.is-final li[data-reached]::after {
+  background: var(--status-green-fg);
+  border-color: var(--status-green-fg);
+}
+.bill-progress--full.is-stopped li[data-reached]::before,
+.bill-progress--full.is-stopped li[data-reached]::after {
+  background: #a9b3bf;
+  border-color: #a9b3bf;
+}
+.bill-progress--full.is-stopped li[aria-current='step']::after {
+  background: #fff;
+  border-color: var(--status-grey-fg);
+  border-width: 3px;
+}
+.bill-progress-summary {
+  margin: 14px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--nrc-primary);
+}
+.bill-progress--full.is-final .bill-progress-summary {
+  color: var(--status-green-fg);
+}
+
+.edition-bill-header {
+  margin-bottom: 36px;
+}
+.edition-article-body h2,
+.edition-bill-text h2,
+.edition-trademark-goods h2 {
+  font-size: 18px;
+  margin: 0 0 12px;
+}
+.edition-content-grid aside .edition-facts {
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 0;
+}
+.edition-trademark-image {
+  margin: 0 0 20px;
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--nrc-border);
+  border-radius: 6px;
+  max-width: 360px;
+}
+.edition-trademark-image img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.edition-trademark-results {
+  background: #fff;
+  border: 1px solid var(--nrc-border);
+  border-radius: 6px;
+  margin-top: 16px;
+  overflow: hidden;
+}
+.edition-trademark-results .trademark-table {
+  margin: 0;
+}
+
+/* Access panels say what is behind them and which plan includes it, beside a
+   preview of its real shape (never its protected content). */
+.edition-access {
+  border: 1px solid var(--nrc-border);
+  border-radius: 6px;
+  max-width: none;
+  margin: 8px 0 24px;
+  padding: 36px;
+}
+.edition-access--preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 40px;
+  align-items: start;
+}
+.edition-access h2 {
+  font-size: 28px;
+  margin: 0 0 10px;
+}
+.edition-access-plan {
+  font-size: 14px;
+}
+.edition-access-plan .status-pill {
+  margin-right: 6px;
+}
+.edition-access-contact {
+  margin: 20px 0 0;
+  font-size: 13px;
+}
+.edition-access-preview {
+  border-left: 1px solid var(--nrc-border);
+  padding-left: 40px;
+  min-width: 0;
+}
+.edition-access-figure {
+  margin: 0 0 16px;
+  font-size: 14px;
+  color: var(--nrc-muted);
+}
+.edition-access-figure strong {
+  display: block;
+  font:
+    600 30px/1.2 var(--font-serif),
+    Georgia,
+    serif;
+  color: var(--nrc-heading);
+  font-variant-numeric: tabular-nums;
+}
+.edition-access-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.edition-access-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--nrc-border);
+  font-size: 14px;
+}
+.edition-skeleton-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+}
+.edition-skeleton-table th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--nrc-ink);
+  padding: 8px 8px 8px 0;
+  border-bottom: 2px solid var(--nrc-navy);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.edition-skeleton-table td {
+  padding: 10px 8px 10px 0;
+  border-bottom: 1px solid var(--nrc-border);
+}
+.edition-skeleton-table i {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: #e6ebf0;
+}
+.edition-skeleton-table tr:nth-child(even) i {
+  width: 70%;
+}
+/* The article/research body box would otherwise draw a second rule around the panel. */
+.edition-article-body:has(> .edition-access) {
+  padding: 0;
+  border-top: 0;
+  background: transparent;
+}
+.edition-article-body > .edition-access {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .edition-access--preview {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .edition-access-preview {
+    border-left: 0;
+    padding-left: 0;
+    border-top: 1px solid var(--nrc-border);
+    padding-top: 24px;
+  }
+  .edition-hero-map {
+    max-width: 560px;
+  }
+}
+@media (max-width: 600px) {
+  .edition-access {
+    padding: 24px 20px;
+  }
+  .edition-access h2 {
+    font-size: 24px;
+  }
+  .edition-hero-map {
+    padding: 18px 14px 14px;
+  }
+  .state-map-grid {
+    gap: 2px;
+  }
+  .state-map-grid li > a,
+  .state-map-grid li > span {
+    font-size: 9px;
+  }
+  .state-map-grid small {
+    display: none;
+  }
+  /* The stage names stack once they no longer fit side by side. */
+  .bill-progress--full ol {
+    grid-auto-flow: row;
+    gap: 10px;
+  }
+  .bill-progress--full li {
+    padding: 0 0 0 24px;
+  }
+  .bill-progress--full li::before {
+    display: none;
+  }
+}
+.skip-target { display: block; height: 0; }
+.skip-target:focus { outline: none; }
+
+/* One active-page marker for plain links and menus alike: blue text, blue
+   rule. Orange stays reserved for the main call to action. */
+nav.topnav .nav-dropdown-label::before {
+  background: var(--nrc-primary);
+}
+nav.topnav button.nav-dropdown-label.active {
+  color: var(--nrc-primary);
+}
+.edition-skeleton-table th {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 12px;
+  background: transparent;
+}
+.edition-content-grid > aside > .edition-facts:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+/* Panels inside the article body keep interface type, not reading type. */
+.edition-access {
+  font-size: 16px;
+  line-height: 1.6;
 }

@@ -4,30 +4,43 @@ import { SiteNav } from '@/components/SiteNav'
 import { AccessPanel, PublicationCover, SectionHeading } from '@/components/frontend/Editorial'
 import { frontendContext } from '@/lib/frontendContext'
 import { formatDate } from '@/lib/formatDate'
+import { sentenceCase } from '@/lib/textCase'
 export const dynamic = 'force-dynamic'
 export const metadata = {
   title: 'Publications',
   description: 'Your library of industry briefings and reports.',
 }
 export default async function PublicationsPage() {
-  const { canRead } = await frontendContext()
+  const { payload, user, canRead } = await frontendContext()
   const { publications, issues } = await currentEditions()
+  // Visitors see the catalog (titles and how often each is published, as in the
+  // main menu); settings, archives and issues stay behind the access check.
+  const catalog = canRead
+    ? null
+    : await payload.find({
+        collection: 'publications',
+        limit: 0,
+        pagination: false,
+        sort: 'title',
+        depth: 0,
+        select: { title: true, frequency: true },
+        overrideAccess: true,
+      })
   return (
     <>
       <SiteNav />
       <header className="header-band">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">DAILY · WEEKLY · MONTHLY</p>
             <h1>Publications</h1>
             <p>
-              Daily briefings, specialist reporting and monthly analysis. Read the latest edition or
-              explore the archive.
+              Daily briefings, specialist reports and monthly analysis. Read the latest edition or
+              any past issue.
             </p>
           </div>
           {canRead && (
             <Link href="/account" className="edition-text-link">
-              Manage email preferences ↗
+              Manage email preferences
             </Link>
           )}
         </div>
@@ -35,9 +48,21 @@ export default async function PublicationsPage() {
       <div className="page-wide">
         {!canRead ? (
           <AccessPanel
-            title="Your industry. In perspective."
-            description="Sign in with a Base or Premium subscription to read the publication library."
-          />
+            title="Read every edition"
+            description="Subscribers read each publication on the site and by email, with the full archive of past issues."
+            signedIn={!!user}
+          >
+            <ul className="edition-access-list">
+              {catalog?.docs.map((publication) => (
+                <li key={publication.id}>
+                  <span>{publication.title}</span>
+                  {publication.frequency && (
+                    <span className="edition-meta">{sentenceCase(publication.frequency)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </AccessPanel>
         ) : (
           <>
             {['news', 'legislation', 'trademarks', 'research'].map((category) => {
@@ -48,13 +73,12 @@ export default async function PublicationsPage() {
               return (
                 <section key={category} id={category} className="edition-section">
                   <SectionHeading
-                    eyebrow="PUBLICATIONS"
                     title={
                       category === 'news'
-                        ? 'News & analysis'
+                        ? 'News and analysis'
                         : category === 'legislation'
-                          ? 'Policy & legislation'
-                          : category === 'research' ? 'Industry Research' : 'Trademark intelligence'
+                          ? 'Legislation'
+                          : category === 'research' ? 'Industry research' : 'Trademarks'
                     }
                   />
                   <div className="edition-publication-grid">
@@ -78,10 +102,10 @@ export default async function PublicationsPage() {
                             <p className="muted">{publication.description}</p>
                             <p className="edition-meta">
                               {latest
-                                ? `Latest edition · ${formatDate(latest.issueDate)}`
+                                ? `Latest edition ${formatDate(latest.issueDate)}`
                                 : 'Browse the archive'}
                             </p>
-                            <span className="edition-text-link">Explore editions ↗</span>
+                            <span className="edition-text-link">All editions</span>
                           </div>
                         </Link>
                       )

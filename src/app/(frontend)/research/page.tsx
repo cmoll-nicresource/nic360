@@ -79,18 +79,17 @@ export default async function ResearchPage({
       <header className="header-band">
         <div className="header-band-inner">
           <div>
-            <p className="edition-eyebrow">THE RESEARCH DESK</p>
             <h1>Industry Research</h1>
             <p>
-              Journal articles, research findings and abstracts from across the
-              industry.
+              Peer-reviewed journal articles on nicotine and tobacco, with summaries for
+              subscribers.
             </p>
           </div>
           <Link
             href="/publications/monthly-research-digest"
             className="edition-text-link"
           >
-            Monthly Research Digest ↗
+            Monthly Research Digest
           </Link>
         </div>
       </header>

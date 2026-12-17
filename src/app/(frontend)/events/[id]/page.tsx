@@ -1,4 +1,4 @@
-﻿import type { Metadata } from 'next'
+import type { Metadata } from 'next'
 import { cache } from 'react'
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
@@ -32,6 +32,7 @@ import { EventCheckoutForm } from '@/components/EventCheckoutForm'
 import { EventTicketPrices } from '@/components/EventTicketPrices'
 import { formatDate } from '@/lib/formatDate'
 import { hasArtwork } from '@/lib/editorial'
+import { lexicalToPlainText } from '@/lib/lexical'
 import {
   agendaView,
   eventSpeakers,
@@ -120,6 +121,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
     !!event.accommodation?.phone ||
     !!event.accommodation?.email
   const hasPartner = !past && hasRichText(event.sponsorship)
+  // A description that only repeats the event's name says nothing; leave the section out.
+  const hasAbout =
+    hasRichText(event.description) &&
+    lexicalToPlainText(event.description).trim().toLowerCase() !== event.name.trim().toLowerCase()
   const ownHighlights = past && hasHighlights(event)
   // Before an event, look back at the last one in the same forum that has highlights.
   const previous = past
@@ -180,9 +185,6 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         </div>
         <header className="edition-event-hero">
           <div>
-            <p className="edition-eyebrow">
-              {channel.name} / {channel.format === 'online' ? 'ONLINE EVENT' : 'INDUSTRY FORUM'}
-            </p>
             <h1>{event.name}</h1>
             {event.tagline && <p className="edition-deck">{event.tagline}</p>}
             <p className="edition-event-date">
@@ -196,7 +198,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                 </a>
               )}
               <a href="#agenda" className="btn btn-secondary">
-                {agendaLabel} ↓
+                {agendaLabel}
               </a>
               {updatesUrl && (
                 <a href={updatesUrl} target="_blank" rel="noreferrer" className="edition-text-link">
@@ -209,21 +211,21 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
         </header>
         <SponsorMarquee sponsors={sponsors} />
         <nav className="edition-shortcuts" aria-label="Event sections">
-          {hasRichText(event.description) && <a href="#about">About ↓</a>}
-          {hasAudience(event) && <a href="#audience">Who attends ↓</a>}
-          <a href="#agenda">Agenda ↓</a>
-          {!!speakers.length && <a href="#speakers">Speakers ↓</a>}
-          {(hasVenue || hasStay) && <a href="#venue">Venue &amp; travel ↓</a>}
-          {!!questions.length && <a href="#faq">Practical information ↓</a>}
-          {highlightsEvent && <a href="#highlights">Highlights ↓</a>}
-          {hasPartner && <a href="#partners">Partner with us ↓</a>}
-          <a href="#tickets">{past ? 'Attendee access' : 'Registration'} ↓</a>
+          {hasAbout && <a href="#about">About</a>}
+          {hasAudience(event) && <a href="#audience">Who attends</a>}
+          <a href="#agenda">Agenda</a>
+          {!!speakers.length && <a href="#speakers">Speakers</a>}
+          {(hasVenue || hasStay) && <a href="#venue">Venue &amp; travel</a>}
+          {!!questions.length && <a href="#faq">Practical information</a>}
+          {highlightsEvent && <a href="#highlights">Highlights</a>}
+          {hasPartner && <a href="#partners">Partner with us</a>}
+          <a href="#tickets">{past ? 'Attendee access' : 'Registration'}</a>
         </nav>
         <div className="edition-event-layout">
           <div>
-            {hasRichText(event.description) && (
+            {hasAbout && (
               <section id="about" className="edition-event-section">
-                <SectionHeading eyebrow="THE CONVERSATION" title="About the event" />
+                <SectionHeading title="About the event" />
                 <div className="edition-prose">
                   <RichText data={event.description!} />
                 </div>
@@ -231,13 +233,12 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             )}
             {hasAudience(event) && (
               <section id="audience" className="edition-event-section">
-                <SectionHeading eyebrow="IN THE ROOM" title="Who attends" />
+                <SectionHeading title="Who attends" />
                 <EventAudience event={event} />
               </section>
             )}
             <section id="agenda" className="edition-event-section">
               <SectionHeading
-                eyebrow="THE PROGRAMME"
                 title={view === 'draft' ? 'Draft agenda' : 'Agenda'}
               />
               {view === 'empty' && (
@@ -269,7 +270,6 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             {!!speakers.length && (
               <section id="speakers" className="edition-event-section">
                 <SectionHeading
-                  eyebrow="THE PEOPLE"
                   title={past ? 'Speakers' : 'Confirmed speakers'}
                 />
                 <div className="edition-speaker-grid">
@@ -293,7 +293,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
                         )}
                         <h3>{speaker.name}</h3>
                         <p className="edition-meta">
-                          {[speaker.role, speaker.company].filter(Boolean).join(' · ')}
+                          {[speaker.role, speaker.company].filter(Boolean).join(', ')}
                         </p>
                         {speaker.bio && (
                           <details>
@@ -315,7 +315,6 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             {(hasVenue || hasStay) && (
               <section id="venue" className="edition-event-section">
                 <SectionHeading
-                  eyebrow="VENUE & TRAVEL"
                   title={event.venue?.address || 'Venue and travel'}
                 />
                 {hasRichText(event.venue?.description) && (
@@ -383,21 +382,20 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             )}
             {!!questions.length && (
               <section id="faq" className="edition-event-section">
-                <SectionHeading eyebrow="GOOD TO KNOW" title="Practical information" />
+                <SectionHeading title="Practical information" />
                 <EventFaq event={event} />
               </section>
             )}
             {highlightsEvent && (
               <section id="highlights" className="edition-event-section">
                 <SectionHeading
-                  eyebrow={ownHighlights ? 'LOOKING BACK' : 'LAST TIME'}
                   title={ownHighlights ? 'Highlights' : `Highlights from ${highlightsEvent.name}`}
                 />
                 <EventHighlights event={highlightsEvent} />
                 {!ownHighlights && (
                   <p className="edition-speaker-more">
                     <Link href={eventPath(highlightsEvent)} className="edition-text-link">
-                      More about {highlightsEvent.name} ↗
+                      More about {highlightsEvent.name}
                     </Link>
                   </p>
                 )}
@@ -405,7 +403,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             )}
             {!!sponsors.length && (
               <section id="sponsors" className="edition-event-section">
-                <SectionHeading eyebrow="WITH THANKS" title="Our sponsors" />
+                <SectionHeading title="Our sponsors" />
                 <div className="edition-sponsor-grid">
                   {sponsors.map((sponsor) => {
                     const logo = typeof sponsor.logo === 'object' ? sponsor.logo : null
@@ -427,7 +425,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             )}
             {hasPartner && (
               <section id="partners" className="edition-event-section">
-                <SectionHeading eyebrow="SPONSORSHIP" title="Partner with us" />
+                <SectionHeading title="Partner with us" />
                 <div className="edition-prose">
                   <RichText data={event.sponsorship!} />
                 </div>
@@ -441,17 +439,10 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             )}
           </div>
           <aside className="edition-event-registration" id="tickets">
-            <p className="edition-eyebrow">{past ? 'ATTENDEE ACCESS' : 'JOIN THE CONVERSATION'}</p>
-            <h2>
-              {registered
-                ? 'You’re registered.'
-                : past
-                  ? 'The conversation continues.'
-                  : 'Plan your visit.'}
-            </h2>
+            <h2>{registered ? 'You’re registered' : past ? 'Attendee access' : 'Registration'}</h2>
             <p>
               {formatDate(event.startsAt)}
-              {event.venue?.address ? ` · ${event.venue.address}` : ''}
+              {event.venue?.address ? `, ${event.venue.address}` : ''}
             </p>
             {!past && (
               <AddToCalendar
@@ -470,7 +461,7 @@ export default async function EventDetailPage({ params }: { params: Promise<{ id
             {event.hasLivestream &&
               (registered ? (
                 <Link href={eventPath(event, 'livestream')} className="btn">
-                  Watch the livestream ↗
+                  Watch the livestream
                 </Link>
               ) : (
                 <p className="edition-meta">

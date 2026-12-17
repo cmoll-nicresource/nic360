@@ -30,9 +30,7 @@ export function SectionHeading({
         {children}
       </div>
       {href && (
-        <Link href={href}>
-          {action} <span aria-hidden="true">↗</span>
-        </Link>
+        <Link href={href}>{action}</Link>
       )}
     </div>
   )
@@ -51,9 +49,6 @@ export function NewsRow({ article, summary = false }: { article: Article; summar
       {summary && hasDistinctExcerpt(article.excerpt, article.title) && (
         <p className="edition-summary">{excerptSummary(article.excerpt)}</p>
       )}
-      <span className="edition-row-arrow" aria-hidden="true">
-        ↗
-      </span>
     </Link>
   )
 }
@@ -109,11 +104,12 @@ export function IssueCard({ issue }: { issue: PublicationIssue }) {
       <PublicationCover publication={publication} date={issue.issueDate} compact />
       <div>
         <p className="edition-eyebrow">
-          {publication.frequency} · {issue.format === 'pdf-report' || issue.format === 'story-digest' ? 'PDF report' : 'Briefing'}
+          {sentenceCase(publication.frequency || '')}{' '}
+          {issue.format === 'pdf-report' || issue.format === 'story-digest' ? 'PDF report' : 'briefing'}
         </p>
         <h3>{issue.title}</h3>
         <p className="edition-meta">{formatDate(issue.issueDate)}</p>
-        <span className="edition-text-link">Read issue ↗</span>
+        <span className="edition-text-link">Read issue</span>
       </div>
     </Link>
   )
@@ -128,9 +124,8 @@ export function GuideCover({ guide }: { guide: Pick<Guide, 'title' | 'thumbnail'
     </div>
   ) : (
     <div className="edition-guide-cover edition-guide-cover--type">
-      <span>NICOTINE360 / REFERENCE</span>
+      <span>Nicotine360 reference guide</span>
       <strong>{guide.title}</strong>
-      <span>Tax · Trade · Regulation</span>
     </div>
   )
 }
@@ -159,7 +154,7 @@ export function EventVisual({ event, eager = false }: { event: Event; eager?: bo
       ) : (
         <>
           <span>
-            {channel.format === 'online' ? 'ONLINE CONVERSATIONS' : 'INDUSTRY CONNECTIONS'}
+            {channel.format === 'online' ? 'Online forum' : 'In-person forum'}
           </span>
           <strong>{channel.name}</strong>
           <span>{formatDate(event.startsAt)}</span>
@@ -175,41 +170,74 @@ export function EventCard({ event }: { event: Event }) {
       <EventVisual event={event} />
       <div>
         <p className="edition-eyebrow">
-          {CHANNELS[event.channel].name} · {formatDate(event.startsAt)}
+          {CHANNELS[event.channel].name}, {formatDate(event.startsAt)}
         </p>
         <h3>{event.name}</h3>
         {event.venue?.address && <p className="muted">{event.venue.address}</p>}
         {event.tagline && <p>{event.tagline}</p>}
-        <span className="edition-text-link">Explore the event ↗</span>
+        <span className="edition-text-link">Event details</span>
       </div>
     </Link>
   )
 }
 
+export const MEMBERSHIP_EMAIL = 'membership@nicotine360.org'
+
+/**
+ * What a signed-out or under-subscribed visitor sees in place of subscriber
+ * content: what is behind it, which plan includes it, and how to get it. Pass
+ * a preview (real structure, never the protected content) as children.
+ */
 export function AccessPanel({
-  title = 'Your next insight starts here.',
-  description = 'Sign in with your work email to use your company’s subscription.',
+  title,
+  description,
   premium = false,
+  signedIn = false,
+  children,
 }: {
-  title?: string
+  title: string
   description?: string
   premium?: boolean
+  /** Signed in without the needed plan: offer the membership team, not sign-in. */
+  signedIn?: boolean
+  children?: ReactNode
 }) {
   return (
-    <div className="edition-access">
-      <span className="edition-eyebrow">
-        {premium ? 'PREMIUM INTELLIGENCE' : 'SUBSCRIBER INTELLIGENCE'}
-      </span>
-      <h2>{title}</h2>
-      <p>{description}</p>
-      <div className="edition-actions">
-        <Link href="/login" className="btn">
-          Sign in
-        </Link>
-        <Link href="/signup" className="btn btn-secondary">
-          Check your access
-        </Link>
+    <section className={`edition-access${children ? ' edition-access--preview' : ''}`}>
+      <div className="edition-access-copy">
+        <h2>{title}</h2>
+        {description && <p>{description}</p>}
+        <p className="edition-access-plan">
+          <span className={`status-pill ${premium ? 'badge-premium' : 'badge-base'}`}>
+            {premium ? 'Premium' : 'Base and Premium'}
+          </span>{' '}
+          {signedIn
+            ? `Your current access does not include this. Your company can add it.`
+            : 'If your company subscribes, sign in with your work email.'}
+        </p>
+        <div className="edition-actions">
+          {signedIn ? (
+            <a href={`mailto:${MEMBERSHIP_EMAIL}`} className="btn">
+              Email the membership team
+            </a>
+          ) : (
+            <>
+              <Link href="/login" className="btn">
+                Sign in
+              </Link>
+              <Link href="/signup" className="btn btn-secondary">
+                Create an account
+              </Link>
+            </>
+          )}
+        </div>
+        {!signedIn && (
+          <p className="edition-access-contact">
+            Questions about access? Email <a href={`mailto:${MEMBERSHIP_EMAIL}`}>{MEMBERSHIP_EMAIL}</a>.
+          </p>
+        )}
       </div>
-    </div>
+      {children && <div className="edition-access-preview">{children}</div>}
+    </section>
   )
 }

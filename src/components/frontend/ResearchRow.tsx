@@ -18,9 +18,6 @@ export function ResearchRow({ article }: { article: Research }) {
       </div>
       <h3>{article.title}</h3>
       {article.authors && <p className="edition-meta">{article.authors}</p>}
-      <span className="edition-row-arrow" aria-hidden="true">
-        ↗
-      </span>
     </Link>
   )
 }

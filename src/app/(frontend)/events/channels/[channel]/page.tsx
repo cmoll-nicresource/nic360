@@ -75,15 +75,12 @@ export default async function ChannelHomePage({
         </div>
         <header className="edition-event-hero">
           <div>
-            <p className="edition-eyebrow">
-              {channel.name} / {channel.format === 'online' ? 'ONLINE SERIES' : 'INDUSTRY FORUM'}
-            </p>
             <h1>{channel.fullName}</h1>
             <p className="edition-deck">{channel.summary}</p>
             {next ? (
               <>
                 <p className="edition-event-date">
-                  {next.name} · {formatDate(next.startsAt)} – {formatDate(next.endDate)}
+                  {next.name}, {formatDate(next.startsAt)} – {formatDate(next.endDate)}
                 </p>
                 {next.venue?.address && <p>{next.venue.address}</p>}
                 <div className="edition-actions">
@@ -113,7 +110,7 @@ export default async function ChannelHomePage({
         <SponsorMarquee sponsors={sponsors} />
         {!!channel.about.length && (
           <section id="about" className="edition-section edition-channel-about">
-            <SectionHeading eyebrow="ABOUT" title={`What is ${channel.name}?`} />
+            <SectionHeading title={`What is ${channel.name}?`} />
             <div className="edition-prose">
               {channel.about.map((paragraph) => (
                 <p key={paragraph}>{paragraph}</p>
@@ -133,12 +130,12 @@ export default async function ChannelHomePage({
         )}
         {audienceEvent && (
           <section id="audience" className="edition-section edition-channel-about">
-            <SectionHeading eyebrow="IN THE ROOM" title={`Who attends ${channel.name}`} />
+            <SectionHeading title={`Who attends ${channel.name}`} />
             <EventAudience event={audienceEvent} />
           </section>
         )}
         <section className="edition-section">
-          <SectionHeading eyebrow="ON THE CALENDAR" title="Upcoming" />
+          <SectionHeading title="Upcoming" />
           {upcoming.length ? (
             <div className="edition-event-grid">
               {upcoming.map((event) => (
@@ -151,13 +148,13 @@ export default async function ChannelHomePage({
         </section>
         {highlightsEvent && (
           <section id="highlights" className="edition-section">
-            <SectionHeading eyebrow="LAST TIME" title={`Highlights from ${highlightsEvent.name}`} />
+            <SectionHeading title={`Highlights from ${highlightsEvent.name}`} />
             <EventHighlights event={highlightsEvent} />
           </section>
         )}
         {!!past.length && (
           <section className="edition-section">
-            <SectionHeading eyebrow="THE ARCHIVE" title={`Past ${channel.name} events`} />
+            <SectionHeading title={`Past ${channel.name} events`} />
             <div className="edition-past-events">
               {past.map((event) => (
                 <Link href={eventPath(event)} key={event.id}>
@@ -165,7 +162,7 @@ export default async function ChannelHomePage({
                   <h3>{event.name}</h3>
                   <span>
                     {event.venue?.address || 'Online'}
-                    {event.hasReplay ? ' · Attendee replays' : ''} ↗
+                    {event.hasReplay ? ', replays for attendees' : ''}
                   </span>
                 </Link>
               ))}
@@ -174,8 +171,7 @@ export default async function ChannelHomePage({
         )}
         <section className="edition-section edition-channel-contact">
           <div>
-            <p className="edition-eyebrow">PARTNER WITH US</p>
-            <h2>Put your organisation in the room.</h2>
+            <h2>Sponsorship</h2>
             <p>
               Sponsors help bring {channel.name} to its delegates and are recognised across the
               programme, the website and the event itself.
@@ -194,8 +190,7 @@ export default async function ChannelHomePage({
             )}
           </div>
           <div>
-            <p className="edition-eyebrow">CONTACT</p>
-            <h2>Talk to the team.</h2>
+            <h2>Contact</h2>
             <p>
               General enquiries:{' '}
               <a href={`mailto:${channel.contactEmail}`}>{channel.contactEmail}</a>

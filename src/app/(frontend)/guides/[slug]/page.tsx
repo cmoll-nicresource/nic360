@@ -1,4 +1,4 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { AccessPanel, GuideCover } from '@/components/frontend/Editorial'
@@ -49,7 +49,7 @@ export default async function GuideDetailPage({ params }: { params: Promise<{ sl
           <GuideCover guide={guide} />
           <div>
             <p className="edition-eyebrow">
-              NICOTINE360 / {guide.requiresPremium ? 'PREMIUM REFERENCE' : 'SUBSCRIBER REFERENCE'}
+              {guide.requiresPremium ? 'Included with Premium' : 'Included with Base and Premium'}
             </p>
             <h1>{guide.title}</h1>
             <p className="edition-deck">{guide.description}</p>

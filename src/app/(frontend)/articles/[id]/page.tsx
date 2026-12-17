@@ -1,4 +1,4 @@
-﻿import Link from 'next/link'
+import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { RichText } from '@payloadcms/richtext-lexical/react'
 import { SiteNav } from '@/components/SiteNav'
@@ -8,6 +8,20 @@ import { hasDistinctExcerpt, sourceLabel } from '@/lib/editorial'
 import { formatDate } from '@/lib/formatDate'
 import { sentenceCase } from '@/lib/textCase'
 export const dynamic = 'force-dynamic'
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params
+  const { payload, user } = await frontendContext()
+  const { docs } = await payload.find({
+    collection: 'articles',
+    where: { and: [{ id: { equals: id } }, { _status: { equals: 'published' } }] },
+    select: { title: true },
+    limit: 1,
+    depth: 0,
+    user,
+    overrideAccess: false,
+  })
+  return docs[0] ? { title: docs[0].title } : {}
+}
 export default async function ArticleDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const { payload, user, canRead } = await frontendContext()
@@ -60,11 +74,10 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           <span>{primarySubject ? sentenceCase(primarySubject.name) : 'Industry reporting'}</span>
         </div>
         <header className="edition-article-header">
-          <p className="edition-eyebrow">THE NEWS DESK / {source}</p>
           <h1>{article.title}</h1>
           <p className="edition-meta">
             {source}
-            {article.sourceDate ? ` · ${formatDate(article.sourceDate)}` : ''}
+            {article.sourceDate ? `, ${formatDate(article.sourceDate)}` : ''}
           </p>
         </header>
         <div className="edition-content-grid">
@@ -90,14 +103,17 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                 </>
               ) : (
                 <AccessPanel
-                  title="Go beyond the headline."
-                  description="Read the curated excerpt with a Base or Premium subscription."
+                  title="Read the excerpt"
+                  description={`Subscribers can read our summary of this ${source} report, with a link to the original.`}
+                  signedIn={!!user}
                 />
               )}
             </div>
             {!!related?.docs.length && (
               <section className="edition-section">
-                <SectionHeading eyebrow="KEEP READING" title="The wider picture" />
+                <SectionHeading
+                  title={`More on ${sentenceCase(primarySubject?.name || 'this topic').toLocaleLowerCase()}`}
+                />
                 {related.docs.map((a) => (
                   <NewsRow key={a.id} article={a} />
                 ))}
@@ -105,7 +121,6 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
             )}
           </article>
           <aside>
-            <p className="edition-eyebrow">EXPLORE THIS STORY</p>
             {groups.map((group) => {
               const ids = new Set<number>()
               const terms = group.terms.filter((term) => {
@@ -134,11 +149,11 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
                 </div>
               )
             })}
-            <div className="edition-sidebar-note">
-              <h2>Need the policy context?</h2>
-              <p>Track related bills and regulatory developments.</p>
-              <Link href="/bills">Explore legislation ↗</Link>
-            </div>
+            <nav className="edition-sidebar-note" aria-label="Related sections">
+              <h2>Related</h2>
+              <Link href="/bills">Legislation</Link>
+              <Link href="/datasets">Market and trade data</Link>
+            </nav>
           </aside>
         </div>
       </div>

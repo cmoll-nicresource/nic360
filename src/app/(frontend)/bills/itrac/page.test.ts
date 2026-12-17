@@ -13,7 +13,7 @@ describe('iTrac subscriber page', () => {
     const html = renderToStaticMarkup(await StateNetITracPage())
     expect(html).not.toContain('private-portal')
     expect(html).not.toContain('<iframe')
-    expect(html).toContain('Sign in with a Base or Premium')
+    expect(html).toContain('Open the portal')
   })
   it('embeds the configured subscriber portal with a title and new-tab fallback', async () => {
     vi.stubEnv('STATENET_ITRAC_URL', 'https://portal.example/itrac?portal=123')
@@ -21,7 +21,7 @@ describe('iTrac subscriber page', () => {
     const html = renderToStaticMarkup(await StateNetITracPage())
     expect(html).toContain('<iframe src="https://portal.example/itrac?portal=123"')
     expect(html).toContain('title="StateNet iTrac legislative portal"')
-    expect(html).toContain('Open portal in a new tab')
+    expect(html).toContain('Open in a new tab')
   })
   it('shows a useful bill-library fallback when the portal is not configured', async () => {
     vi.stubEnv('STATENET_ITRAC_URL', '')

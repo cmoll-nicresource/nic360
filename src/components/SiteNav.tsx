@@ -1,4 +1,4 @@
-﻿import { headers } from 'next/headers'
+import { headers } from 'next/headers'
 import { eventPath } from '@/lib/eventLinks'
 import Link from 'next/link'
 import { after } from 'next/server'
@@ -66,108 +66,115 @@ export async function SiteNav() {
     ? `${user.firstName?.[0] || ''}${user.lastName?.[0] || ''}`.toUpperCase() || 'U'
     : ''
   return (
-    <nav className="topnav" aria-label="Main navigation">
-      <Link href={isUser ? '/dashboard' : '/'} className="brand">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="Nicotine360" />
-      </Link>
-      <MobileNavToggle key={pathname} />
-      <div className="nav-links" id="primary-links">
-        <Link href="/articles" aria-current={pathname.startsWith('/articles') ? 'page' : undefined}>
-          News
+    <>
+      <a href="#content" className="skip-link">
+        Skip to content
+      </a>
+      <nav className="topnav" aria-label="Main navigation">
+        <Link href={isUser ? '/dashboard' : '/'} className="brand">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Nicotine360" />
         </Link>
-        <Link href="/research" aria-current={pathname.startsWith('/research') ? 'page' : undefined}>Industry Research</Link>
-        <NavDropdown label="Legislation" active={pathname.startsWith('/bills')}>
-          <Link href="/bills">Bill library</Link>
-          <Link href="/bills/itrac">StateNet iTrac</Link>
-        </NavDropdown>
-        <Link href="/trademarks" aria-current={pathname.startsWith('/trademarks') ? 'page' : undefined}>
-          Trademarks
-        </Link>
-        <NavDropdown label="Data" active={pathname.startsWith('/datasets')} wide>
-          {['policy', 'markets', 'trade'].map((category) => (
-            <div className="nav-dropdown-group" key={category}>
-              <h4>{category}</h4>
-              {datasets.docs
-                .filter((d) => d.category === category)
-                .map((d) => (
-                  <Link href={`/datasets/${d.slug}`} key={d.id}>
-                    {d.title}
-                  </Link>
-                ))}
-            </div>
-          ))}
-          <div className="edition-nav-all">
-            <Link href="/datasets">Explore all data ↗</Link>
-          </div>
-        </NavDropdown>
-        <NavDropdown label="Publications" active={pathname.startsWith('/publications')}>
-          {publications.docs.map((p) => (
-            <Link key={p.id} href={`/publications/${p.slug}`}>
-              {p.title}
-            </Link>
-          ))}
-          <Link href="/publications">View all publications ↗</Link>
-        </NavDropdown>
-        <NavDropdown label="Guides" active={pathname.startsWith('/guides')}>
-          {guides?.docs.slice(0, 6).map((g) => (
-            <Link key={g.id} href={`/guides/${g.slug}`}>{g.title}</Link>
-          ))}
-          <Link href="/guides">View all guides ↗</Link>
-        </NavDropdown>
-        <NavDropdown label="Events" active={pathname.startsWith('/events')}>
-          {events.docs.map((event) => (
-            <Link href={eventPath(event)} key={event.id}>
-              {event.name}
-            </Link>
-          ))}
-          <Link href="/events">View all events ↗</Link>
-        </NavDropdown>
-        <Link
-          href="/search"
-          className="edition-nav-search"
-          aria-current={pathname === '/search' ? 'page' : undefined}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            aria-hidden="true"
-          >
-            <circle cx="10" cy="10" r="6" />
-            <path d="m15 15 5 5" />
-          </svg>
-          Search
-        </Link>
-      </div>
-      <div className="nav-right">
-        {isStaff && (
-          <>
-            <Link href="/admin">Admin</Link>
-            <LogoutButton collection="staff" />
-          </>
-        )}
-        {!user && (
-          <>
-            <Link href="/login">Log in</Link>
-            <Link href="/signup" className="btn btn-access">
-              Get access
-            </Link>
-          </>
-        )}
-        {isUser && (
-          <NavDropdown label={initials} active={pathname === '/account'}>
-            <Link href="/dashboard">Your briefing</Link>
-            <Link href="/account">Account & preferences</Link>
-            <div className="edition-nav-logout">
-              <LogoutButton collection="users" />
+        <MobileNavToggle key={pathname} />
+        <div className="nav-links" id="primary-links">
+          <Link href="/articles" aria-current={pathname.startsWith('/articles') ? 'page' : undefined}>
+            News
+          </Link>
+          <Link href="/research" aria-current={pathname.startsWith('/research') ? 'page' : undefined}>Industry Research</Link>
+          <NavDropdown label="Legislation" active={pathname.startsWith('/bills')}>
+            <Link href="/bills">Bill library</Link>
+            <Link href="/bills/itrac">StateNet iTrac</Link>
+          </NavDropdown>
+          <Link href="/trademarks" aria-current={pathname.startsWith('/trademarks') ? 'page' : undefined}>
+            Trademarks
+          </Link>
+          <NavDropdown label="Data" active={pathname.startsWith('/datasets')} wide>
+            {['policy', 'markets', 'trade'].map((category) => (
+              <div className="nav-dropdown-group" key={category}>
+                <h4>{category}</h4>
+                {datasets.docs
+                  .filter((d) => d.category === category)
+                  .map((d) => (
+                    <Link href={`/datasets/${d.slug}`} key={d.id}>
+                      {d.title}
+                    </Link>
+                  ))}
+              </div>
+            ))}
+            <div className="edition-nav-all">
+              <Link href="/datasets">All datasets</Link>
             </div>
           </NavDropdown>
-        )}
-      </div>
-    </nav>
+          <NavDropdown label="Publications" active={pathname.startsWith('/publications')}>
+            {publications.docs.map((p) => (
+              <Link key={p.id} href={`/publications/${p.slug}`}>
+                {p.title}
+              </Link>
+            ))}
+            <Link href="/publications">View all publications</Link>
+          </NavDropdown>
+          <NavDropdown label="Guides" active={pathname.startsWith('/guides')}>
+            {guides?.docs.slice(0, 6).map((g) => (
+              <Link key={g.id} href={`/guides/${g.slug}`}>{g.title}</Link>
+            ))}
+            <Link href="/guides">View all guides</Link>
+          </NavDropdown>
+          <NavDropdown label="Events" active={pathname.startsWith('/events')}>
+            {events.docs.map((event) => (
+              <Link href={eventPath(event)} key={event.id}>
+                {event.name}
+              </Link>
+            ))}
+            <Link href="/events">View all events</Link>
+          </NavDropdown>
+          <Link
+            href="/search"
+            className="edition-nav-search"
+            aria-current={pathname === '/search' ? 'page' : undefined}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              width="17"
+              height="17"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              aria-hidden="true"
+            >
+              <circle cx="10" cy="10" r="6" />
+              <path d="m15 15 5 5" />
+            </svg>
+            Search
+          </Link>
+        </div>
+        <div className="nav-right">
+          {isStaff && (
+            <>
+              <Link href="/admin">Admin</Link>
+              <LogoutButton collection="staff" />
+            </>
+          )}
+          {!user && (
+            <>
+              <Link href="/login">Log in</Link>
+              <Link href="/signup" className="btn btn-access">
+                Get access
+              </Link>
+            </>
+          )}
+          {isUser && (
+            <NavDropdown label={initials} active={pathname === '/account'}>
+              <Link href="/dashboard">Your briefing</Link>
+              <Link href="/account">Account & preferences</Link>
+              <div className="edition-nav-logout">
+                <LogoutButton collection="users" />
+              </div>
+            </NavDropdown>
+          )}
+        </div>
+      </nav>
+      {/* Skip-link target: focus lands here, after the navigation. */}
+      <span id="content" tabIndex={-1} className="skip-target" />
+    </>
   )
 }
