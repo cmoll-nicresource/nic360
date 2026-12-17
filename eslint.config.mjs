@@ -37,6 +37,7 @@ const eslintConfig = [
       'src/payload-generated-schema.ts',
       'tma-ext/',
       'leg-ext/',
+      'clipper-ext/',
       'src/components/brandIcons.tsx',
     ],
   },

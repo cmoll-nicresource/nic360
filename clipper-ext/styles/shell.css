@@ -1,0 +1,17 @@
+.shell-status { padding: 7px 12px; background: #edf5fa; font-size: 12px; }
+.shell-nav { position: sticky; top: 41px; background: white; z-index: 2; padding: 0 6px; }
+.shell-nav button { flex: 1; }
+.shell-nav button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--accent); }
+.shell-source { padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; overflow-wrap: anywhere; background: var(--tint); font-size: 12px; }
+.shell-source span { color: var(--quiet); }
+.shell-content { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+#shellNotice:empty { display: none; }
+.clip-form fieldset { min-width: 0; }
+.clip-form input,.clip-form select { min-height: 38px; }
+.clip-form .btn { align-self: flex-start; }
+.clip-preview { max-width: 100%; max-height: 180px; object-fit: contain; }
+.recent-item { border-bottom: 1px solid var(--line); padding-bottom: 12px; display: flex; flex-direction: column; gap: 4px; }
+.recent-item a { color: var(--accent); font-weight: 600; }
+.options { max-width: 580px; margin: 40px auto; padding: 24px; }
+.options h1 { font-size: 24px; font-weight: 700; }
+.options button { align-self: flex-start; }

@@ -1,3 +1,3 @@
 export function BillClipperDownload() {
-  return <p><a href="/api/admin/bill-extension" download>Download N360 Bill Clipper</a> · Match State Net bills and save text or timeline updates as drafts for review.</p>
+  return <p><a href="/api/admin/clipper-extension" download>Download N360 Clipper</a> · Capture News, Research and State Net bills with one connection. <a href="/api/admin/bill-extension" download>Legacy Bill Clipper</a></p>
 }

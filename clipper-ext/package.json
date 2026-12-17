@@ -1,0 +1,7 @@
+{
+  "name": "n360-clipper",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": { "test": "node --test test/*.test.js" }
+}

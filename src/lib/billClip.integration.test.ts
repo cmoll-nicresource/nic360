@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { Payload } from 'payload'
 import type { Staff } from '@/payload-types'
-import { BILL_CLIPPER_ORIGIN, BILL_CLIPPER_REDIRECT } from '@/config/extension'
+import { BILL_CLIPPER_ORIGIN, BILL_CLIPPER_REDIRECT, UNIFIED_CLIPPER_ORIGIN, UNIFIED_CLIPPER_REDIRECT } from '@/config/extension'
 import { digest, fullBill, richText, richTextPlain } from './billClip'
 
 /** Opt-in, real Payload/Postgres and real scoped credentials. Requires a local
@@ -12,6 +12,7 @@ describe.skipIf(process.env.BILL_CLIPPER_INTEGRATION !== '1')('Bill Clipper agai
   let payload: Payload, staff: Staff, token: string
   let route: typeof import('./billClipService').billClipRoute
   const created = new Set<number>()
+  const clipped: { collection: 'articles' | 'research' | 'sources'; id: number }[] = []
   let sequence = 0
   const run = String(Date.now()).slice(-8)
   const text = (plain = 'Original bill text.\n\nSecond paragraph.') => ({ label: 'Introduced', date: '2089-01-01', plain, marked: plain, html: `<p>${plain}</p>`, sha256: digest(plain) })
@@ -61,6 +62,7 @@ describe.skipIf(process.env.BILL_CLIPPER_INTEGRATION !== '1')('Bill Clipper agai
 
   afterAll(async () => {
     try {
+      for (const item of clipped) await payload.delete({ ...item, overrideAccess: true })
       for (const id of created) await payload.delete({ collection: 'bills', id, overrideAccess: true })
       if (staff) await payload.delete({ collection: 'staff', id: staff.id, overrideAccess: true })
     } finally { await payload?.destroy() }
@@ -172,4 +174,54 @@ describe.skipIf(process.env.BILL_CLIPPER_INTEGRATION !== '1')('Bill Clipper agai
     expect(result.data.results[2].bill).toBeNull()
     expect(result.data.results[2].candidates.some((c: { id: number }) => c.id === 7775)).toBe(true)
   }, 30000)
+
+  it('uses one real unified PKCE credential for all workflows and shared reads while preserving legacy isolation', async () => {
+    const { issueClipperCode, exchangeClipperCode, pkceChallenge } = await import('./clipperAuth')
+    const verifier = randomBytes(32).toString('base64url')
+    const callback = await issueClipperCode(payload, staff.id, { redirect_uri: UNIFIED_CLIPPER_REDIRECT, code_challenge: pkceChallenge(verifier), state: randomBytes(32).toString('base64url') })
+    const connection = await exchangeClipperCode(payload, { code: new URL(callback).searchParams.get('code')!, code_verifier: verifier, redirect_uri: UNIFIED_CLIPPER_REDIRECT })
+    expect(connection?.user.id).toBe(staff.id)
+    expect(connection?.capabilities).toEqual(['news', 'research', 'bills', 'unified', 'catalogs', 'recent'])
+    const unifiedToken = connection!.token
+    const request = (data = {}, bearer = unifiedToken, origin = UNIFIED_CLIPPER_ORIGIN) => new Request('http://127.0.0.1:3100/api/extension', { method: 'POST', headers: { origin, authorization: `Bearer ${bearer}`, 'content-type': 'application/json' }, body: JSON.stringify(data) })
+    const { POST: catalogs } = await import('@/app/api/extension/catalogs/route')
+    const { POST: recent } = await import('@/app/api/extension/recent/route')
+    const { POST: bootstrap } = await import('@/app/api/extension/bootstrap/route')
+    const { POST: news } = await import('@/app/api/extension/articles/route')
+    const { POST: research } = await import('@/app/api/extension/research/route')
+    for (const read of [catalogs, recent, bootstrap]) {
+      expect((await read(request({}, token, BILL_CLIPPER_ORIGIN))).status).toBe(401)
+      expect((await read(request({}, token))).status).toBe(401)
+    }
+    const taxonomy = await catalogs(request())
+    expect(taxonomy.status).toBe(200)
+    expect((await taxonomy.json()).locations.length).toBeGreaterThan(100)
+    expect((await (await bootstrap(request())).json()).user.id).toBe(staff.id)
+    const newsBody = { title: 'Synthetic unified news', sourceUrl: `https://unified-${run}.example.invalid/story`, excerptText: 'Reviewed news excerpt.', locationIds: [] }
+    const newsResponse = await news(request(newsBody)), newsSaved = await newsResponse.json()
+    expect(newsResponse.status, JSON.stringify(newsSaved)).toBe(200)
+    clipped.push({ collection: 'articles', id: newsSaved.id })
+    const sources = await payload.find({ collection: 'sources', where: { domain: { equals: `unified-${run}.example.invalid` } }, depth: 0, overrideAccess: true })
+    const newsDuplicate = await news(request(newsBody))
+    expect((await newsDuplicate.json()).duplicate).toBe(true)
+    const researchBody = { title: 'Synthetic unified research', sourceUrl: `https://journal.example.invalid/unified-${run}`, authors: 'First Author; Second Author', doiLink: `10.9999/unified-${run}`, body: 'Reviewed abstract.', publishedDate: '2026-12-01', journalId: '' }
+    const researchResponse = await research(request(researchBody)), researchSaved = await researchResponse.json()
+    expect(researchResponse.status, JSON.stringify(researchSaved)).toBe(200)
+    clipped.push({ collection: 'research', id: researchSaved.id }, ...sources.docs.map(s => ({ collection: 'sources' as const, id: s.id })))
+    expect((await (await research(request(researchBody))).json()).duplicate).toBe(true)
+    const billResponse = await route(request(body()), 'create'), billSaved = await billResponse.json()
+    expect(billResponse.status, JSON.stringify(billSaved)).toBe(200)
+    created.add(billSaved.bill.id)
+    const { items } = await (await recent(request())).json()
+    expect(items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ kind: 'news', id: newsSaved.id }), expect.objectContaining({ kind: 'research', id: researchSaved.id }), expect.objectContaining({ kind: 'bills', id: billSaved.bill.id }),
+    ]))
+    for (const [collection, id] of [['articles', newsSaved.id], ['research', researchSaved.id], ['bills', billSaved.bill.id]] as const) {
+      expect((await payload.find({ collection, where: { id: { equals: id } }, draft: true, overrideAccess: true })).docs[0]._status).toBe('draft')
+    }
+    const { POST: disconnect } = await import('@/app/api/extension/disconnect/route')
+    expect((await disconnect(request())).status).toBe(200)
+    expect((await recent(request())).status).toBe(401)
+    expect((await call('match', { bills: [] })).response.status).toBe(200)
+  }, 60000)
 })

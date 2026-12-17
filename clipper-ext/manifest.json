@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "N360 Clipper",
+  "description": "Review and save News, Research and Legislation drafts to Nicotine360.",
+  "version": "1.0.0",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "scripting",
+    "activeTab",
+    "identity",
+    "sidePanel"
+  ],
+  "host_permissions": [
+    "https://beta.nicotine360.org/*"
+  ],
+  "optional_host_permissions": [
+    "https://sn.lexisnexis.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel.html"
+  },
+  "action": {
+    "default_title": "N360 Clipper",
+    "default_icon": {
+      "16": "images/clipper-16.png",
+      "32": "images/clipper-32.png",
+      "48": "images/clipper-48.png",
+      "128": "images/clipper-128.png"
+    }
+  },
+  "options_page": "options.html",
+  "icons": {
+    "16": "images/clipper-16.png",
+    "32": "images/clipper-32.png",
+    "48": "images/clipper-48.png",
+    "128": "images/clipper-128.png"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'; style-src 'self';"
+  },
+  "commands": {
+    "capture-page": {
+      "suggested_key": {
+        "default": "Alt+Shift+N"
+      },
+      "description": "Capture this page with N360 Clipper"
+    }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkCxdVG3aPb5632ZdLKECjFb9w1A7MtxExS0zuqCOMvSXX1njPYOPM05QCTXsr5grjIzcmKMQEXEN21jC7+AzMsDhf9uZO19ZV4ngS2TyfafC3jEwQ47EmPb6wYwrn1x0bgokA3H3OZeSpnVc/ARRE2HFxrnnKaZWl0lAIZENtJNVDU7/wX0q0tegh2U5JNz4ou7nAd4gRlD/SQTeEBkXeHGn7BAjZQwXPCfUlnXsp+sqwSxXTWenLZGj6GtGCYrBjPOT2q3jvXATr1IK4UvAc11tUsimpUhwmF4edZJw/QfSxzyY1qUEx+NM8SGM6esE87QmlvwIvkMu1TriwQt2+wIDAQAB"
+}

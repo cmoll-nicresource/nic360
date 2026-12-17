@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto'
 import sanitizeHtml from 'sanitize-html'
 import type { Bill, Subject, Location } from '@/payload-types'
 import { lexicalFromParagraphs } from '@/lib/lexical'
-import { compareNumber, JURISDICTIONS, parseShortNumber, stateNetIdFromUrl } from '../../leg-ext/lib/billId.js'
+import { compareNumber, JURISDICTIONS, parseShortNumber, stateNetIdFromUrl } from '../../clipper-ext/features/bills/lib/billId.js'
 
 export class BillClipError extends Error {
   constructor(message: string, public status = 400) { super(message) }

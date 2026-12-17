@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Payload } from 'payload'
-import { BILL_CLIPPER_ORIGIN, BILL_CLIPPER_REDIRECT, CLIPPER_ORIGIN, CLIPPER_REDIRECT, RESEARCH_CLIPPER_ORIGIN, RESEARCH_CLIPPER_REDIRECT } from '@/config/extension'
+import { BILL_CLIPPER_ORIGIN, BILL_CLIPPER_REDIRECT, CLIPPER_ORIGIN, CLIPPER_REDIRECT, RESEARCH_CLIPPER_ORIGIN, RESEARCH_CLIPPER_REDIRECT, CLIPPER_CLIENTS, UNIFIED_CLIPPER_REDIRECT, UNIFIED_CLIPPER_ORIGIN, type ClipperCapability } from '@/config/extension'
 const m = vi.hoisted(() => ({ query: vi.fn(), findByID: vi.fn() }))
 vi.mock('@/lib/ttb/db', () => ({ withTransaction: async (_: unknown, fn: (c: unknown) => unknown) => fn(m) }))
 import { authenticateClipper, exchangeClipperCode, hashClipperSecret, pkceChallenge, validConnectRequest } from './clipperAuth'
@@ -85,4 +85,25 @@ it('rejects Bill Clipper reads without a browser origin, even with a token', asy
     headers: { authorization: 'Bearer nic360_clip_' + 't'.repeat(43) },
   }), 'bills')).toBeNull()
   expect(m.query).not.toHaveBeenCalled()
+})
+it('issues the unified identity and its approved capabilities through PKCE', async () => {
+  expect(validConnectRequest({ redirect_uri: UNIFIED_CLIPPER_REDIRECT, state: 's'.repeat(43), code_challenge: pkceChallenge(verifier) })).toBe(true)
+  m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: 'Chrome N360 Clipper v1', name: 'Editor', redirect_uri: UNIFIED_CLIPPER_REDIRECT }] }).mockResolvedValue({ rows: [] })
+  const result = await exchangeClipperCode(payload, { ...input, redirect_uri: UNIFIED_CLIPPER_REDIRECT })
+  expect(result?.user).toEqual({ id: 1, name: 'Editor', role: 'editor' })
+  expect(result?.capabilities).toEqual(['news', 'research', 'bills', 'unified', 'catalogs', 'recent'])
+})
+it('enforces the complete capability matrix and binds every token to its immutable client label', async () => {
+  const capabilities: ClipperCapability[] = ['news', 'research', 'bills', 'unified', 'catalogs', 'recent']
+  for (const client of CLIPPER_CLIENTS) for (const capability of capabilities) {
+    m.query.mockReset()
+    m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: client.label }] }).mockResolvedValueOnce({ rowCount: 1 })
+    const identity = await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), client.origin), capability)
+    expect(!!identity, `${client.kind}:${capability}`).toBe((client.capabilities as readonly string[]).includes(capability))
+    if (!(client.capabilities as readonly string[]).includes(capability)) expect(m.query).not.toHaveBeenCalled()
+  }
+  for (const legacy of CLIPPER_CLIENTS.filter(c => c.kind !== 'unified')) {
+    m.query.mockReset(); m.query.mockResolvedValue({ rows: [{ ...staff, label: legacy.label }] })
+    expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), UNIFIED_CLIPPER_ORIGIN), 'unified')).toBeNull()
+  }
 })

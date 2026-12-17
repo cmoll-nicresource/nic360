@@ -22,6 +22,7 @@
     "test:e2e": "playwright test",
     "test:watch": "vitest",
     "test:bill-clipper": "cross-env BILL_CLIPPER_INTEGRATION=1 vitest run src/lib/billClip.integration.test.ts",
+    "test:clipper": "node --test clipper-ext/test/*.test.js",
     "test:trade-report": "cross-env TTB_INTEGRATION=1 vitest run src/lib/ttb/report/database.integration.test.ts",
     "trade:render": "tsx scripts/renderTradeReport.ts",
     "trade:check": "tsx scripts/checkTradeReadiness.ts"

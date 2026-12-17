@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { Payload, PayloadRequest } from 'payload'
-import { CLIPPER_CLIENTS } from '@/config/extension'
+import { CLIPPER_CLIENTS, type ClipperCapability } from '@/config/extension'
 import { staffHasRole } from '@/access/staffRoles'
 import { withTransaction } from '@/lib/ttb/db'
 
@@ -51,7 +51,8 @@ export async function exchangeClipperCode(payload: Payload, input: { code?: stri
       FROM clipper.codes c JOIN public.staff s ON s.id=c.staff_id
       WHERE c.code_hash=$1 AND c.used_at IS NULL AND c.expires_at > now() FOR UPDATE OF c`, [hashClipperSecret(input.code!)])
     const row = rows[0]
-    if (!row || row.challenge !== pkceChallenge(input.code_verifier!) || row.redirect_uri !== input.redirect_uri ||
+    const registration = CLIPPER_CLIENTS.find(client => client.redirect === input.redirect_uri)!
+    if (!row || row.label !== registration.label || row.challenge !== pkceChallenge(input.code_verifier!) || row.redirect_uri !== input.redirect_uri ||
         row.credential_version !== credentialVersion(row) || !['editor','gatekeeper','admin'].includes(row.role) ||
         (row.lock_until && new Date(row.lock_until).getTime() > Date.now())) return null
     const token = 'nic360_clip_' + randomBytes(32).toString('base64url'), id = randomUUID()
@@ -59,13 +60,13 @@ export async function exchangeClipperCode(payload: Payload, input: { code?: stri
     await client.query('UPDATE clipper.codes SET used_at=now() WHERE id=$1', [row.id])
     await client.query(`INSERT INTO clipper.connections(id,staff_id,token_hash,credential_version,label,expires_at)
       VALUES($1,$2,$3,$4,$5,to_timestamp($6))`, [id, row.staff_id, hashClipperSecret(token), row.credential_version, row.label, exp])
-    return { token, exp, connectionId: id, user: { name: row.name, role: row.role } }
+    return { token, exp, connectionId: id, user: { id: row.staff_id, name: row.name, role: row.role }, capabilities: [...registration.capabilities] }
   })
 }
 /** Opaque credentials work only here, never through Payload's JWT authentication. */
-export async function authenticateClipper(payload: Payload, request: Request, kind: typeof CLIPPER_CLIENTS[number]['kind'] = 'news'): Promise<PayloadRequest['user']> {
-  const client = CLIPPER_CLIENTS.find(client => client.kind === kind && client.origin === request.headers.get('origin'))
-  if (!client) return null
+export async function authenticateClipper(payload: Payload, request: Request, capability: ClipperCapability = 'news'): Promise<PayloadRequest['user']> {
+  const client = CLIPPER_CLIENTS.find(client => client.origin === request.headers.get('origin'))
+  if (!client || !(client.capabilities as readonly ClipperCapability[]).includes(capability)) return null
   const match = /^Bearer (nic360_clip_[A-Za-z0-9_-]{43})$/.exec(request.headers.get('authorization') || '')
   if (!match) return null
   const { rows } = await payload.db.pool.query(`SELECT c.id, c.staff_id, c.label, c.credential_version, s.hash, s.salt, s.lock_until, s.role
