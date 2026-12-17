@@ -1,6 +1,6 @@
 # Bill location repair
 
-December 17, 2026. Applied locally; **beta pending review of its preview**.
+December 17, 2026. Applied locally and on beta.
 
 ## What went wrong
 
@@ -44,6 +44,10 @@ Applied with before-state hash `9d5c5e33f1cfbb4511e3e63c791367174ad32f7bd65b1b83
 ## Beta preview
 
 December 17: the same 3,068 changes as local (identical bill-by-bill), none held back, every bill has a latest version. Before-state hash `9b892ed1bdab9f3d37b0c7dfc9ac067ba99115ca4aabaf4ace9457691b42aef7`; report and before-state snapshot saved as ignored `migration/data/bill-locations-beta-preview-1797550232*`.
+
+## Beta result
+
+Applied December 17 with the preview hash: the same 3,068 bills, 3,590 links added and 29 removed, 3,068 latest versions; after-state hash `2b33ba01ef748bad6dce795903f504e0f1a8db7d0c537cc0f6881f40709fb61e`. A repeat preview found nothing pending. A read-only check matched local: 5,501 bills with a state, 609 with a location but no state, 55 with none, no nation Georgia tags, every latest version matching its bill, and no `updated_at` changed. The uploaded script was removed from the container; reports and the before-state snapshot are in ignored `migration/data/bill-locations-beta-*`.
 
 ## Commands
 
