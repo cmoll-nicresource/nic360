@@ -6,7 +6,7 @@ import { AccessPanel } from '@/components/frontend/Editorial'
 import { BillProgressTrack } from '@/components/frontend/BillProgress'
 import { frontendContext } from '@/lib/frontendContext'
 import { formatDate } from '@/lib/formatDate'
-import { billDisplayTitle, billJurisdiction, billJurisdictionCode } from '@/lib/billJurisdiction'
+import { billDisplayNumber, billDisplayTitle, billJurisdiction, billJurisdictionCode } from '@/lib/billJurisdiction'
 import { billActionLabel, billProgress } from '@/lib/billProgress'
 import { sentenceCase } from '@/lib/textCase'
 
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const bill = await payload
     .findByID({ collection: 'bills', id, depth: 0, select: { title: true, billNumber: true }, user, overrideAccess: false })
     .catch(() => null)
-  return bill ? { title: `${billDisplayTitle(bill.title)} (${bill.billNumber})` } : {}
+  return bill ? { title: `${billDisplayTitle(bill.title)} (${billDisplayNumber(bill.billNumber)})` } : {}
 }
 
 type Term = { id: number; name: string }
@@ -91,11 +91,11 @@ export default async function BillDetailPage({ params }: { params: Promise<{ id:
             <span>{jurisdiction}</span>
           )}
           <span className="sep">/</span>
-          <span className="current">{bill.billNumber}</span>
+          <span className="current">{billDisplayNumber(bill.billNumber)}</span>
         </nav>
         <header className="edition-article-header edition-bill-header">
           <p className="edition-meta">
-            {bill.billType || 'Bill'} {bill.billNumber}
+            {bill.billType || 'Bill'} {billDisplayNumber(bill.billNumber)}
             {bill.billDate ? `, introduced ${formatDate(bill.billDate)}` : ''}
           </p>
           <h1>{billDisplayTitle(bill.title)}</h1>

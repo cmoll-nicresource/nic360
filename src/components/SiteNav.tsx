@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import { DATASET_CATEGORY_LABELS } from '@/lib/datasetCategories'
 import { eventPath } from '@/lib/eventLinks'
 import Link from 'next/link'
 import { after } from 'next/server'
@@ -91,7 +92,7 @@ export async function SiteNav() {
           <NavDropdown label="Data" active={pathname.startsWith('/datasets')} wide>
             {['policy', 'markets', 'trade'].map((category) => (
               <div className="nav-dropdown-group" key={category}>
-                <h4>{category}</h4>
+                <h4>{DATASET_CATEGORY_LABELS[category]}</h4>
                 {datasets.docs
                   .filter((d) => d.category === category)
                   .map((d) => (

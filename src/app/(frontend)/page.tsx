@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { DATASET_CATEGORY_LABELS } from '@/lib/datasetCategories'
 import { redirect } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { EventCard, NewsRow, SectionHeading } from '@/components/frontend/Editorial'
@@ -8,11 +9,7 @@ import { frontendContext } from '@/lib/frontendContext'
 import { stateBillCounts } from '@/lib/stateActivity'
 import { EditorialPhoto } from '@/components/frontend/EditorialPhoto'
 export const dynamic = 'force-dynamic'
-const CATEGORY_LABELS: Record<string, string> = {
-  policy: 'Policy and tax',
-  markets: 'Markets',
-  trade: 'Trade',
-}
+const CATEGORY_LABELS = DATASET_CATEGORY_LABELS
 export default async function HomePage() {
   const { payload, user, isStaff, now } = await frontendContext()
   if (user?.collection === 'users') redirect('/dashboard')

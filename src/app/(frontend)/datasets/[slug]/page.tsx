@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { DATASET_CATEGORY_LABELS } from '@/lib/datasetCategories'
 import { notFound } from 'next/navigation'
 import { SiteNav } from '@/components/SiteNav'
 import { DatasetGrid } from '@/components/DatasetGrid'
@@ -22,11 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return docs[0] ? { title: docs[0].title, description: docs[0].description || undefined } : {}
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  policy: 'Policy and tax',
-  markets: 'Markets',
-  trade: 'Trade',
-}
+const CATEGORY_LABELS = DATASET_CATEGORY_LABELS
 
 /** The dataset's real columns and size, with no values: what a Premium subscriber would open. */
 function DatasetStructure({ dataset }: { dataset: Dataset }) {

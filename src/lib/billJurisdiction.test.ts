@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  billDisplayNumber,
   billDisplayTitle,
   billJurisdiction,
   billJurisdictionCode,
@@ -84,5 +85,17 @@ describe('state filter', () => {
     expect(where.or).toContainEqual({ title: { contains: '(CO26-' } })
     expect(where.or).toContainEqual({ locations: { in: [12] } })
     expect(stateBillWhere('CO', null, 2026).or).toHaveLength(17)
+  })
+})
+
+describe('billDisplayNumber', () => {
+  it('drops the StateNet code from old migrated numbers', () => {
+    expect(billDisplayNumber('US97-S.830')).toBe('S.830')
+    expect(billDisplayNumber('LA98-S.55')).toBe('S.55')
+  })
+  it('leaves current numbers and empty values alone', () => {
+    expect(billDisplayNumber('H.1465')).toBe('H.1465')
+    expect(billDisplayNumber('AB-12')).toBe('AB-12')
+    expect(billDisplayNumber(null)).toBe('')
   })
 })

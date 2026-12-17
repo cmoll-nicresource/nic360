@@ -85,6 +85,11 @@ export function billJurisdictionCode(bill: Pick<BillJurisdictionInput, 'title' |
 
 const LEVEL_RANK: Record<string, number> = { city: 4, state: 3, country: 2, region: 1 }
 
+/** Old migrated numbers carry the StateNet code ("US97-S.830"); show the number alone. */
+export function billDisplayNumber(billNumber: string | null | undefined): string {
+  return (billNumber || '').replace(NUMBER_PATTERN, '').trim()
+}
+
 /** The jurisdiction to show for a bill, most specific first. */
 export function billJurisdiction(bill: BillJurisdictionInput): string {
   const locations = (bill.locations || []).filter(

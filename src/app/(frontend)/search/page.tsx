@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { billDisplayNumber } from '@/lib/billJurisdiction'
 import { SiteNav } from '@/components/SiteNav'
 import { frontendContext } from '@/lib/frontendContext'
 export const dynamic = 'force-dynamic'
@@ -56,7 +57,7 @@ export default async function SearchPage({
         items: bills.docs.map((d) => ({
           title: d.title,
           href: `/bills/${d.id}`,
-          detail: d.billNumber,
+          detail: billDisplayNumber(d.billNumber),
         })),
       },
       {

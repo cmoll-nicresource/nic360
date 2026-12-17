@@ -2640,6 +2640,7 @@ nav.topnav button.nav-toggle-btn svg {
   text-transform: none;
 }
 .site-footer-links h4,
+.nav-dropdown-group h4,
 .edition-topic-group h3 {
   text-transform: none;
   letter-spacing: 0;
