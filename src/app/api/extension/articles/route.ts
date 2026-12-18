@@ -7,6 +7,7 @@ import { authenticateClipper } from '@/lib/clipperAuth'
 import { extensionCorsHeaders, extensionOptionsResponse } from '@/lib/extensionCors'
 import { lexicalFromText } from '@/lib/lexical'
 import { clipHttpUrl, clipPublishedDate } from '@/lib/extensionClip'
+import { clipperTerms } from '@/lib/clipperTerms'
 
 type ClipBody = {
   title?: string
@@ -16,6 +17,10 @@ type ClipBody = {
   sourceDate?: string
   socialPreview?: { description?: string; imageUrl?: string }
   locationIds?: number[]
+  primarySubjectId?: number | null
+  subjectIds?: number[]
+  productIds?: number[]
+  sectorIds?: number[]
 }
 
 export async function OPTIONS(request: Request) {
@@ -142,6 +147,7 @@ export async function POST(request: Request) {
     const doc = await payload.create({
       collection: 'articles',
       data: {
+        ...await clipperTerms(payload, body as Record<string, unknown>, user),
         title,
         source: sourceId,
         sourceDate,

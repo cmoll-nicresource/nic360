@@ -6,6 +6,7 @@ import { extensionCorsHeaders } from '@/lib/extensionCors'
 import { inPayloadTransaction } from '@/lib/payloadTransaction'
 import { lockBillWrites } from '@/lib/billWriteLock'
 import * as clip from '@/lib/billClip'
+import { clipperTerms } from '@/lib/clipperTerms'
 
 type Operation = 'get' | 'create' | 'match' | 'subjects' | 'link' | 'actions' | 'versions'
 type BillData = Partial<Omit<Bill, 'id' | 'createdAt' | 'updatedAt'>>
@@ -39,7 +40,8 @@ async function validateTerms(payload: Payload, body: Record<string, unknown>, re
     if (subjects.docs.length !== ids.length) clip.fail('A selected subject no longer exists.')
     if (primary && subjects.docs.find(s => s.id === primary)?.parent) clip.fail('Choose a top-level primary subject.')
   }
-  return { locations: [location], primarySubject: primary, subjects: secondary }
+  const extra = await clipperTerms(payload, Object.fromEntries(['productIds', 'sectorIds'].filter(key => key in body).map(key => [key, body[key]])), req.user, req)
+  return { locations: [location], primarySubject: primary, subjects: secondary, ...extra }
 }
 
 function milestoneData(value: Record<string, unknown>, meta: clip.SourceData): BillData {

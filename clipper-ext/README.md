@@ -12,11 +12,19 @@ One Chrome side panel for News, Industry Research and State Net Bills. The fixed
 
 State Net access is included by default. Open **Bills** to follow State Net bill pages and the Tracking Console; there is no separate enable button or capture permission prompt. The bill reader briefly switches State Net's tabs and restores the editor's original tab; it reads only pages you open.
 
-To update an existing unpacked installation to **1.0.1**, finish any unsaved work, replace its files with the new ZIP contents, and choose **Reload** in `chrome://extensions`. Keep the same installation folder. Chrome may ask you to approve State Net site access during the update. The Chrome ID and stored staff connection are preserved; reconnect only if the connection has expired.
+To update an existing unpacked installation to **1.1.0**, replace its files with the new ZIP contents and choose **Reload** in `chrome://extensions`. Keep the same installation folder. The Chrome ID stays the same. Connect again and approve the expanded access to search and update News/Research drafts. Chrome may also ask you to approve the new selection context menu.
+
+## Review and update
+
+- **Precise text clipping:** choose **Select replacement text on page**, highlight a passage in the source, then return to the panel. Review it and choose **Replace text** or **Keep current text**. Escape or Cancel selection leaves your wording intact. Undo is available until you edit the replacement. You can also select a passage first and right-click **Clip selected text to N360**. Only text from the main page is supported.
+- **Manual indexing:** News offers searchable locations, primary/secondary subjects, products and sectors. New Bills also offer products and sectors alongside their existing subject/location fields. Research uses the site's journal fields. All terms come from N360; no AI summarizing or indexing is included.
+- **Existing News/Research:** the panel checks for URL/DOI matches before saving. Search by title or URL when needed, choose **Review an update**, and select the fields to replace. Nothing is selected automatically. Refresh the comparison after editing your proposed fields. If another editor changes the item, your save is rejected and your local wording stays available.
+- **Research DOI lookup:** **Find missing metadata from DOI** retrieves Crossref title, authors, date and journal metadata. Choose which fields to apply before saving. Partial/invalid dates are left blank; no date or abstract is invented.
+- **Bills in order:** on a Tracking Console page, choose **Review these bills in order**. A separate State Net tab opens, keeping your console and filters intact. Previous/Next moves through that page's bills needing attention. Saving or marking reviewed updates local queue progress; navigation does not save automatically.
 
 ## Drafts and migration
 
-Unsaved forms use session storage, separated by website, staff ID, workflow and source. They survive panel closure, page changes and reconnection during the same browser session. They are not durable backups and disappear when the browser session ends. Full bill text is read from State Net on demand, not retained in a local history.
+Unfinished clips are saved in local browser storage, separated by website, staff ID, workflow and source. **Inbox** lets you resume or discard them after closing the panel or restarting Chrome. They are local to this Chrome profile, rather than synced backups; removing the extension or clearing its storage removes them. Watch the local save status before closing the panel. Full bill text is read from State Net on demand and is not retained in Inbox. Bill Inbox entries reopen their State Net page. Reconnect directly in the panel when the 12-hour connection expires.
 
 The new extension cannot read the old extensions' private credentials or drafts. Finish existing work first. During the pilot keep the old extensions installed. After accepting a real News, Research and Bill draft, disconnect the old clients in their settings or Connected browsers before uninstalling them. Uninstalling alone does not revoke credentials. Legacy downloads and callbacks remain available during the pilot.
 
@@ -24,6 +32,6 @@ The extension only creates or updates drafts. Existing Bill revision checks, dup
 
 ## Development
 
-Run from the repository root: `node --test clipper-ext/test/*.test.js`. Tests load the actual extension ZIP into Chromium with isolated mock websites and API fixtures; they cannot contact production. Bill reader/diff regressions remain in `leg-ext/test`. Run `pnpm test:bill-clipper` for the opt-in local database clone tests.
+Run from the repository root: `node --test clipper-ext/test/*.test.js`. Tests load the actual extension ZIP into Chromium with isolated mock websites and API fixtures; they cannot contact production. Bill reader/diff regressions remain in `leg-ext/test`. Run `pnpm test:bill-clipper` for the opt-in local database clone tests. The new editor integration test uses `CLIPPER_EDITOR_INTEGRATION=1` and `TEST_DATABASE_URI` pointing to a **new, empty, local** `nic360_e2e_test` database; it intentionally pushes the Payload schema and refuses existing databases.
 
 Package using `powershell -File scripts/packageClipperExtensions.ps1 -Only clipper-ext`. Tests, package metadata and fixture code are excluded from the ZIP. Keep the public manifest key stable: Chrome ID `kenbcgbigcnaecpaenlapohbjpokhlbi`, callback `https://kenbcgbigcnaecpaenlapohbjpokhlbi.chromiumapp.org/connect`.

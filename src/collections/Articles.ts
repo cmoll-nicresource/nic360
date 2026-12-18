@@ -7,6 +7,7 @@ import { lastModifiedField } from '@/fields/lastModified'
 import { EDITORIAL_LIST_COLUMNS } from '@/config/editorialLists'
 import { ADMIN_GROUPS } from '@/config/adminGroups'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
+import { serializeClipperRecords } from '@/lib/clipperWriteLock'
 
 export const Articles: CollectionConfig = {
   slug: 'articles',
@@ -28,6 +29,7 @@ export const Articles: CollectionConfig = {
     delete: staffCanWrite,
   },
   hooks: {
+    beforeOperation: [serializeClipperRecords],
     beforeChange: [buildSearchTextHook(['excerpt'])],
   },
   fields: [

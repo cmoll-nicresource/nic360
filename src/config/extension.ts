@@ -18,7 +18,7 @@ export const CLIPPER_CLIENTS = [
   { kind: 'news', origin: CLIPPER_ORIGIN, redirect: CLIPPER_REDIRECT, label: 'Chrome News Clipper', name: 'N360 News Clipper', capabilities: ['news'] },
   { kind: 'research', origin: RESEARCH_CLIPPER_ORIGIN, redirect: RESEARCH_CLIPPER_REDIRECT, label: 'Chrome Research Clipper', name: 'N360 Industry Research Clipper', capabilities: ['research'] },
   { kind: 'bills', origin: BILL_CLIPPER_ORIGIN, redirect: BILL_CLIPPER_REDIRECT, label: 'Chrome Bill Clipper', name: 'N360 Bill Clipper', capabilities: ['bills'] },
-  { kind: 'unified', origin: UNIFIED_CLIPPER_ORIGIN, redirect: UNIFIED_CLIPPER_REDIRECT, label: 'Chrome N360 Clipper v1', name: 'N360 Clipper', capabilities: ['news', 'research', 'bills', 'unified', 'catalogs', 'recent'] },
+  { kind: 'unified', origin: UNIFIED_CLIPPER_ORIGIN, redirect: UNIFIED_CLIPPER_REDIRECT, label: 'Chrome N360 Clipper v2', name: 'N360 Clipper', capabilities: ['news', 'research', 'bills', 'unified', 'catalogs', 'recent'] },
 ] as const
 
 export function clipperDisplayName(label: string) {

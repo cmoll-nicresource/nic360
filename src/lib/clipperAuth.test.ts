@@ -88,10 +88,16 @@ it('rejects Bill Clipper reads without a browser origin, even with a token', asy
 })
 it('issues the unified identity and its approved capabilities through PKCE', async () => {
   expect(validConnectRequest({ redirect_uri: UNIFIED_CLIPPER_REDIRECT, state: 's'.repeat(43), code_challenge: pkceChallenge(verifier) })).toBe(true)
-  m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: 'Chrome N360 Clipper v1', name: 'Editor', redirect_uri: UNIFIED_CLIPPER_REDIRECT }] }).mockResolvedValue({ rows: [] })
+  m.query.mockResolvedValueOnce({ rows: [{ ...staff, label: 'Chrome N360 Clipper v2', name: 'Editor', redirect_uri: UNIFIED_CLIPPER_REDIRECT }] }).mockResolvedValue({ rows: [] })
   const result = await exchangeClipperCode(payload, { ...input, redirect_uri: UNIFIED_CLIPPER_REDIRECT })
   expect(result?.user).toEqual({ id: 1, name: 'Editor', role: 'editor' })
   expect(result?.capabilities).toEqual(['news', 'research', 'bills', 'unified', 'catalogs', 'recent'])
+})
+it('requires fresh approval before an old unified credential gains editor update access', async () => {
+  m.query.mockResolvedValue({ rows: [{ ...staff, label: 'Chrome N360 Clipper v1', redirect_uri: UNIFIED_CLIPPER_REDIRECT }] })
+  expect(await authenticateClipper(payload, request('Bearer nic360_clip_' + 't'.repeat(43), UNIFIED_CLIPPER_ORIGIN), 'unified')).toBeNull()
+  expect(await exchangeClipperCode(payload, { ...input, redirect_uri: UNIFIED_CLIPPER_REDIRECT })).toBeNull()
+  expect(m.findByID).not.toHaveBeenCalled()
 })
 it('enforces the complete capability matrix and binds every token to its immutable client label', async () => {
   const capabilities: ClipperCapability[] = ['news', 'research', 'bills', 'unified', 'catalogs', 'recent']

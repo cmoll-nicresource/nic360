@@ -2,14 +2,15 @@
   "manifest_version": 3,
   "name": "N360 Clipper",
   "description": "Review and save News, Research and Legislation drafts to Nicotine360.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
     "scripting",
     "activeTab",
     "identity",
-    "sidePanel"
+    "sidePanel",
+    "contextMenus"
   ],
   "host_permissions": [
     "https://beta.nicotine360.org/*",

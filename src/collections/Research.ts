@@ -12,6 +12,7 @@ import { EDITORIAL_LIST_COLUMNS } from '@/config/editorialLists'
 import { buildSearchTextHook } from '@/hooks/buildSearchText'
 import { normalizeDoi } from '@/lib/research/doi'
 import { formatAbstractHeadings } from '@/lib/research/abstractHeadings'
+import { serializeClipperRecords } from '@/lib/clipperWriteLock'
 
 export const Research: CollectionConfig = {
   slug: 'research',
@@ -32,6 +33,7 @@ export const Research: CollectionConfig = {
     delete: staffCanWrite,
   },
   hooks: {
+    beforeOperation: [serializeClipperRecords],
     beforeValidate: [
       ({ data, originalDoc }) => {
         if (data) {

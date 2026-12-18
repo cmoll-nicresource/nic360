@@ -5,15 +5,16 @@
   <div id="connection" class="shell-status" role="status"></div>
   <div id="signedOut" class="shell-content hidden"><p>Connect your staff account to save News, Research and Bill drafts.</p><button id="connectButton" class="btn btn-primary btn-sm">Connect to Nicotine360</button></div>
   <main id="workspace" class="hidden">
-    <nav id="workflows" class="tabs-row shell-nav" aria-label="Workflows"><button data-workflow="news">News</button><button data-workflow="research">Research</button><button data-workflow="bills">Bills</button><button data-workflow="recent">Recent</button></nav>
+    <nav id="workflows" class="tabs-row shell-nav" aria-label="Workflows"><button data-workflow="news">News</button><button data-workflow="research">Research</button><button data-workflow="bills">Bills</button><button data-workflow="inbox">Inbox</button><button data-workflow="recent">Recent</button></nav>
     <div id="source" class="shell-source"></div>
     <div id="shellNotice" class="shell-content quiet" role="status"></div>
     <section id="articleView" class="shell-content"></section>
     <section id="billView" class="hidden" aria-label="Bills">
       <div id="billPermission" class="shell-content hidden"><p>Chrome is blocking State Net access. Allow access to sn.lexisnexis.com in this extension's Chrome settings, then return to Bills.</p><button id="extensionSettings" class="text-button">Open Chrome extension settings</button></div>
-      <div id="billEditor"><div class="shell-content"><button id="rereadButton" class="text-button">Read again</button></div><div id="modeNote" class="hidden"></div><div id="awayNote" class="away-note hidden"></div><div id="resultAlert" class="hidden" role="status"></div><div id="view"></div></div>
+      <div id="billEditor"><div id="billQueueBar" class="shell-content"></div><div class="shell-content"><button id="rereadButton" class="text-button">Read again</button></div><div id="modeNote" class="hidden"></div><div id="awayNote" class="away-note hidden"></div><div id="resultAlert" class="hidden" role="status"></div><div id="view"></div></div>
     </section>
     <section id="recentView" class="shell-content hidden" aria-label="Recent items"></section>
+    <section id="inboxView" class="shell-content hidden" aria-label="Clipping inbox"></section>
   </main>
   <script type="module" src="panel.js"></script>
 </body></html>

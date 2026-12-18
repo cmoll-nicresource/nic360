@@ -5,6 +5,7 @@ export function h(tag, props = {}, ...children) {
 		if (value === undefined || value === null || value === false) continue;
 		if (key.startsWith('on')) element.addEventListener(key.slice(2).toLowerCase(), value);
 		else if (key === 'class') element.className = value;
+		else if (key === 'value' && 'value' in element) element.value = value;
 		else if (key in element && typeof value !== 'string') element[key] = value;
 		else element.setAttribute(key, value === true ? '' : value);
 	}

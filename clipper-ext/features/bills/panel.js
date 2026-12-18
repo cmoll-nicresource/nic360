@@ -4,8 +4,11 @@ import { JURISDICTIONS, preFilingLabel, siteBillNumber, siteSponsor } from './li
 import { compareActions, isKeyAction, milestones, prepareActions } from './lib/timeline.js';
 import { blockText, diffParagraphs, htmlText, markedText, paragraphs, plainText } from './lib/textDiff.js';
 import { h, plural, showDate } from './lib/dom.js';
-import { draftKey as scopedDraftKey } from '../../shared/drafts.js';
+import { readDraft, writeDraft, removeDraft } from '../../shared/drafts.js';
 import { editLink } from '../../shared/connection.js';
+import { catalogs } from '../../shared/catalogs.js';
+import { searchableTerms } from '../../shared/indexing.js';
+import { selectionControls } from '../../shared/selection.js';
 
 const STATE_NET = 'https://sn.lexisnexis.com/';
 const view = document.getElementById('view');
@@ -18,6 +21,7 @@ let current = null;        // { key, tabId, kind, ... } what the panel is showin
 let loadId = 0;            // a newer load makes older ones stop
 let reading = false;       // the reader is clicking through State Net's tabs
 let active = false, owner = null, ready = false;
+let reviewQueue = null;
 
 /* ---------- State Net page ---------- */
 
@@ -26,6 +30,7 @@ async function stateNetTab() {
 	if (active?.url?.startsWith(STATE_NET)) return active;
 	// Opened as a full tab (handy for development): follow the latest State Net tab.
 	if (active?.url?.startsWith(chrome.runtime.getURL(''))) {
+		if (reviewQueue?.tabId) { try { const review = await chrome.tabs.get(reviewQueue.tabId); if (review.url?.startsWith(STATE_NET)) return review; } catch { /* closed review tab */ } }
 		return (await chrome.tabs.query({ url: `${STATE_NET}*` })).sort((a, b) => (b.lastAccessed || 0) - (a.lastAccessed || 0))[0] || null;
 	}
 	return null;
@@ -56,6 +61,10 @@ function showResult(message, kind = 'alert-info', link) {
 	resultAlert.className = `alert ${kind} text-sm`;
 	resultAlert.replaceChildren(h('div', {}, message), ...(link ? [h('a', { class: 'link font-semibold', href: editLink(link), target: '_blank', rel: 'noopener' }, 'Open on Nicotine360')] : []));
 	window.scrollTo({ top: 0 });
+	if (kind === 'alert-success' && reviewQueue && current?.capture) {
+		const item = reviewQueue.items.find(item => item.id === current.capture.identity.id);
+		if (item) { item.done = true; void storeQueue(); drawQueue(); }
+	}
 }
 const clearResult = () => resultAlert.classList.add('hidden');
 const render = (...nodes) => view.replaceChildren(...nodes.flat(Infinity).filter(Boolean));
@@ -71,18 +80,35 @@ async function submit(button, work) {
 
 /* ---------- editor drafts survive navigation ---------- */
 
-const draftKey = id => scopedDraftKey(owner, 'bills', id);
-const loadDraft = async id => (await chrome.storage.session.get(draftKey(id)))[draftKey(id)] || {};
-const saveDraft = (id, draft) => chrome.storage.session.set({ [draftKey(id)]: draft });
-const clearDraft = id => chrome.storage.session.remove(draftKey(id));
+const loadDraft = async id => await readDraft(owner, 'bills', id) || {};
+const saveDraft = (id, draft) => writeDraft(owner, 'bills', id, { ...draft, source: { url: `${STATE_NET}usa/legislation/${id}/overview`, title: draft.title || draft.siteTitle || id } }).catch(error => showResult(`Your draft could not be saved locally: ${error.message}. Keep the panel open.`, 'alert-error'));
+const clearDraft = id => removeDraft(owner, 'bills', id);
+const queueKey = () => `bill-review:${owner}`;
+const storeQueue = () => chrome.storage.local.set({ [queueKey()]: reviewQueue });
+async function openQueued(index) {
+	const item = reviewQueue?.items[index];
+	if (!item || !item.url.startsWith(`${STATE_NET}usa/legislation/`)) return;
+	let tab;
+	if (reviewQueue.tabId) { try { const existing = await chrome.tabs.get(reviewQueue.tabId); if (existing.url?.startsWith(STATE_NET)) tab = await chrome.tabs.update(existing.id, { url: item.url, active: true }); } catch { /* closed review tab */ } }
+	if (!tab) tab = await chrome.tabs.create({ url: item.url, active: true });
+	reviewQueue.tabId = tab.id; reviewQueue.index = index; await storeQueue(); drawQueue();
+}
+function drawQueue() {
+	const bar = document.getElementById('billQueueBar');
+	if (!bar) return;
+	bar.replaceChildren();
+	if (!reviewQueue?.items.length) return;
+	const index = current?.capture ? reviewQueue.items.findIndex(item => item.id === current.capture.identity.id) : reviewQueue.index;
+	bar.append(h('p', { class: 'quiet' }, `Review queue · ${reviewQueue.items.filter(item => item.done).length} of ${reviewQueue.items.length} saved or marked reviewed. Unfinished wording stays in Inbox.`),
+		h('div', { class: 'row' }, h('button', { type: 'button', class: 'text-button', disabled: index <= 0, onClick: () => openQueued(index - 1) }, 'Previous bill'),
+		h('button', { type: 'button', class: 'text-button', disabled: index >= reviewQueue.items.length - 1, onClick: () => openQueued(index + 1) }, 'Next bill'),
+		h('button', { type: 'button', class: 'text-button', onClick: () => { reviewQueue = null; void storeQueue(); drawQueue(); } }, 'Close review queue')));
+}
 
 /* ---------- loading ---------- */
 
 async function getTaxonomy() {
-	if (!taxonomy) {
-		const [locations, subjects] = await Promise.all([backend.locations(), backend.subjects()]);
-		taxonomy = { locations, subjects };
-	}
+	if (!taxonomy) taxonomy = await catalogs();
 	return taxonomy;
 }
 
@@ -110,8 +136,9 @@ async function loadBill(tabId, key) {
 		const [{ bill, candidates }] = await backend.match([matchQuery(capture.identity)]);
 		const [site, lists, draft] = await Promise.all([bill ? backend.get(bill.id) : null, getTaxonomy(), loadDraft(capture.identity.id)]);
 		if (mine !== loadId) return;
-		current = { key, tabId, kind: 'bill', capture, texts, site, candidates: candidates || [], lists, draft };
+		current = { key, tabId, kind: 'bill', capture, texts, site, candidates: candidates || [], lists, draft, pageUrl: (await chrome.tabs.get(tabId)).url };
 		renderBill();
+		drawQueue();
 	} catch (error) {
 		if (mine === loadId) renderFailure(error);
 	}
@@ -160,6 +187,10 @@ function renderList() {
 			h('h2', {}, rows.length ? `${plural(waiting, 'bill')} to look at on this page` : 'No bills on this page'),
 			h('p', { class: 'quiet' }, [`${plural(rows.length, 'bill')} shown`, regulations && `${plural(regulations, 'regulation')} skipped`].filter(Boolean).join(', ') + '. Change pages or filters in State Net and this list follows.'),
 			rows.length > 0 && h('label', { class: 'row quiet' }, h('input', { type: 'checkbox', checked: !!onlyAttention, onChange: event => { current.onlyAttention = event.target.checked; renderList(); } }), 'Hide bills that are current')),
+		shown.some(row => row.attention) && h('button', { type: 'button', class: 'btn btn-primary btn-sm', onClick: async () => {
+			reviewQueue = { items: shown.filter(row => row.attention).map(row => ({ id: row.bill.identity.id, url: row.bill.url, done: false })), index: 0, tabId: null };
+			await storeQueue(); await openQueued(0);
+		} }, 'Review these bills in order'),
 		h('div', {}, shown.map(({ bill, chip, label, site }) => h('div', { class: 'bill-row' },
 			h('div', { class: 'row spread' },
 				// A new tab, so the console keeps its page and filters.
@@ -281,7 +312,7 @@ function renderNew() {
 	const dates = milestones(capture.actions || [], capture.effectiveDates);
 	const keep = () => {
 		context.draft = { ...context.draft, title: title.value, summary: summary.value, primary: primary.value, secondary: secondary(),
-			details: { number: number.value, sponsor: sponsor.value, location: location.value, introduced: introduced.value, approved: approved.value, effective: effective.value }, newActions: picker.snapshot() };
+			details: { number: number.value, sponsor: sponsor.value, location: location.value, introduced: introduced.value, approved: approved.value, effective: effective.value }, newActions: picker.snapshot(), products: products.get(), sectors: sectors.get() };
 		saveDraft(id, context.draft);
 	};
 
@@ -296,6 +327,9 @@ function renderNew() {
 	primary.value = draft.primary || '';
 	const boxes = lists.subjects.map(item => ({ item, box: h('input', { type: 'checkbox', checked: !!draft.secondary?.includes(item.id), onChange: keep }) }));
 	const secondary = () => boxes.filter(({ item, box }) => box.checked && String(item.id) !== primary.value).map(({ item }) => item.id);
+	const products = searchableTerms('Products', lists.products || [], draft.products || []);
+	const sectors = searchableTerms('Sectors', lists.sectors || [], draft.sectors || []);
+	for (const control of [products.element, sectors.element]) control.addEventListener('change', keep);
 
 	const introduced = input({ type: 'date', value: draft.details?.introduced ?? dates.introducedDate });
 	const approved = input({ type: 'date', value: draft.details?.approved ?? dates.approvedDate });
@@ -310,7 +344,7 @@ function renderNew() {
 		submit(save, async () => {
 			const payload = {
 				stateNetId: id, stateNetUrl: capture.url, billNumber: number.value.trim(), locationId: Number(location.value) || location.value, sponsor: sponsor.value.trim(),
-				title: title.value.trim(), summary: summary.value.trim(), primarySubjectId: Number(primary.value) || primary.value || null, secondarySubjectIds: secondary(),
+				title: title.value.trim(), summary: summary.value.trim(), primarySubjectId: Number(primary.value) || primary.value || null, secondarySubjectIds: secondary(), productIds: products.get(), sectorIds: sectors.get(),
 				introducedDate: introduced.value, approvedDate: approved.value, effectiveDates: parseDates(effective.value),
 				actions: picker.selected(), dismissedActionKeys: picker.unselectedKeys(), checkedThrough: checkedThrough(capture), textVersion: capture.text ? await textPayload(capture.text.version, capture.text.blocks) : null,
 				stateNet: { citation: capture.citation, status: capture.status, sessionCode: capture.identity.sessionCode, sponsor: capture.sponsor, topics: capture.topics, related: capture.related, lawNumber: dates.lawNumber },
@@ -330,7 +364,7 @@ function renderNew() {
 				capture.abstractIsAi && h('p', { class: 'quiet' }, 'State Net marks some text on this page as AI-generated.'),
 				capture.topics.length > 0 && h('p', { class: 'quiet' }, `Topics: ${capture.topics.join(', ')}`),
 				h('button', { class: 'text-button', type: 'button', onClick: () => { title.value ||= capture.title; summary.value ||= capture.abstract; keep(); } }, 'Use as a starting point')),
-			field('Title', title), field('Summary', summary), field('Primary subject', primary),
+			field('Title', title), field('Summary', summary), selectionControls({ tabId: current.tabId, url: current.pageUrl }, summary, keep, 100000), field('Primary subject', primary), products.element, sectors.element,
 			h('div', { class: 'field' }, 'Secondary subjects', h('div', { class: 'subject-list' }, boxes.map(({ item, box }) => h('label', {}, box, item.label))))),
 		h('div', { class: 'section' }, h('h2', {}, 'Details'),
 			h('div', { class: 'pair' }, field('Bill number', number), field('Sponsor', sponsor)),
@@ -463,6 +497,7 @@ function textView() {
 	const title = input({ value: draft.siteTitle ?? site.title ?? '', onInput: keep });
 	const summary = h('textarea', { class: 'textarea textarea-bordered', rows: '7', onInput: keep }, draft.siteSummary ?? site.summary ?? '');
 	const note = h('textarea', { class: 'textarea textarea-bordered', rows: '2', onInput: keep, placeholder: 'What changed in this version' }, draft.note || '');
+	const selection = selectionControls({ tabId: current.tabId, url: current.pageUrl }, summary, keep, 100000);
 	const save = h('button', { class: 'btn btn-primary btn-sm', type: 'button', onClick: event => submit(event.currentTarget, async () => {
 		const version = capture.versions[Number(to.value)];
 		const payload = { revision: site.revision, stateNetId: capture.identity.id, stateNetUrl: capture.url, textVersion: await textPayload(version, await blocksFor(version.index)), title: title.value.trim(), summary: summary.value.trim(), summaryChanged: edited(), changeNote: note.value.trim() };
@@ -501,7 +536,7 @@ function textView() {
 
 	return h('div', { class: 'stack' },
 		h('div', { class: 'pair' }, field('Compare', from), field('With', to)), output,
-		h('div', { class: 'section' }, field('Title', title), field('Summary', summary), h('p', { class: 'quiet' }, 'Editing the summary here replaces its formatting with plain paragraphs. Use Nicotine360 to keep or edit rich formatting.'), field('Change note', note)),
+		h('div', { class: 'section' }, field('Title', title), field('Summary', summary), selection, h('p', { class: 'quiet' }, 'Editing the summary here replaces its formatting with plain paragraphs. Use Nicotine360 to keep or edit rich formatting.'), field('Change note', note)),
 		h('div', { class: 'save-bar' }, save));
 }
 
@@ -589,11 +624,14 @@ export async function activate(staffId) {
 	active = true;
 	if (owner !== staffId || !backend) {
 		owner = staffId;
+		reviewQueue = (await chrome.storage.local.get(queueKey()))[queueKey()] || null;
 		ready = await start();
 	} else ready = isSignedIn(await getSettings());
 	await follow();
+	drawQueue();
 }
 export function deactivate() { active = false; }
+export function forgetDraft(staffId, id) { if (owner === staffId && current?.capture?.identity.id === id) { current = null; loadId++; } }
 // Do not reset the current form when a connection expires or is renewed.
 async function tick() {
 	try { if (active && ready) await follow(); } catch (error) { if (!current?.capture) renderFailure(error); }
