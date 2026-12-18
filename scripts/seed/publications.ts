@@ -245,7 +245,8 @@ export async function seedPublicationAds(payload: Payload, publications: Record<
       data: {
         advertiser: advertisers[i],
         publication: publicationId,
-        image: image.id,
+        artworkMode: 'manual',
+        artworks: [{ image: image.id, current: true }],
         link: 'https://example.com/',
         rank: i + 1,
         startDate: daysFromNow(-30),

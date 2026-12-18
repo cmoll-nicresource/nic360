@@ -3,8 +3,8 @@ import sharp from 'sharp'
 
 import { SITE_URL } from '@/lib/env'
 import { lexicalFromText, lexicalToPlainText } from '@/lib/lexical'
-import { adChoiceIds, getIssueAdSlots, unresolvedAdSlotsMessage } from '@/lib/publicationAds'
-import type { PublicationAd, SummaryStory } from '@/payload-types'
+import { adChoiceIds, getIssueAdSlots, type PlacedAd, unresolvedAdSlotsMessage } from '@/lib/publicationAds'
+import type { SummaryStory } from '@/payload-types'
 import { digestProblems, groupByHeading, type HeadingRef } from './digest'
 import { renderDigestPdf, type DigestInput } from './digestPdf'
 
@@ -16,9 +16,9 @@ export class DigestError extends Error {
 
 const idOf = (value: unknown) => (value && typeof value === 'object' ? (value as { id: number }).id : (value as number | null | undefined))
 
-/** The ad's image as PNG (react-pdf embeds only PNG/JPEG), capped at 1600px wide. */
-async function adImage(ad: PublicationAd): Promise<DigestInput['ad'] | string> {
-  const media = ad.image && typeof ad.image === 'object' ? ad.image : null
+/** The ad's artwork for this issue as PNG (react-pdf embeds only PNG/JPEG), capped at 1600px wide. */
+async function adImage(ad: PlacedAd): Promise<DigestInput['ad'] | string> {
+  const media = ad.artwork
   if (!media?.url) return `The ad "${ad.advertiser}" has no image, so the PDF has no ad.`
   try {
     const res = await fetch(new URL(media.url, SITE_URL), { signal: AbortSignal.timeout(20_000) })
@@ -65,7 +65,7 @@ export async function generateWeeklyDigest(payload: Payload, issueId: number) {
 
   const warnings: string[] = []
   if (stories.length < ids.length) warnings.push(`${ids.length - stories.length} deleted ${ids.length - stories.length === 1 ? 'story was' : 'stories were'} left out.`)
-  const adSlots = await getIssueAdSlots(payload, publication.id, 1, adChoiceIds(issue.adChoices))
+  const adSlots = await getIssueAdSlots(payload, publication.id, 1, adChoiceIds(issue.adChoices), { issueDate: issue.issueDate })
   const unresolvedAd = unresolvedAdSlotsMessage(adSlots)
   if (unresolvedAd) throw new DigestError(unresolvedAd)
   const ad = adSlots[0]?.ad

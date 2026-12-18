@@ -10,10 +10,16 @@ import { PublicationCover } from '@/components/frontend/Editorial'
 import config from '@/payload.config'
 import { getSubscriptionPlan, planSatisfies } from '@/access/subscriptionPlan'
 import { staffHasRole } from '@/access/staffRoles'
-import { adChoiceIds, adSlotCount, adsForSlots, getIssueAdSlots, issueAdItemCount } from '@/lib/publicationAds'
+import {
+  adChoiceIds,
+  adSlotCount,
+  adsForSlots,
+  getIssueAdSlots,
+  issueAdItemCount,
+  type PlacedAd,
+} from '@/lib/publicationAds'
 import { renderExcerptListBody, renderStoryListBody } from '@/lib/issueEmail'
 import { formatDate } from '@/lib/formatDate'
-import type { PublicationAd } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
 
@@ -52,8 +58,8 @@ export default async function IssueDetailPage({
   )
 }
 
-function AdCard({ ad }: { ad: PublicationAd }) {
-  const image = typeof ad.image === 'object' ? ad.image : null
+function AdCard({ ad }: { ad: PlacedAd }) {
+  const image = ad.artwork
   if (!image?.url) return null
   return (
     <div className="nic-ad">
@@ -91,7 +97,11 @@ async function IssueDetail({
   if (publication?.slug !== slug) notFound()
 
   const ads = publication
-    ? adsForSlots(await getIssueAdSlots(payload, publication.id, adSlotCount(issueAdItemCount(issue)), adChoiceIds(issue.adChoices)))
+    ? adsForSlots(
+        await getIssueAdSlots(payload, publication.id, adSlotCount(issueAdItemCount(issue)), adChoiceIds(issue.adChoices), {
+          issueDate: issue.issueDate,
+        }),
+      )
     : []
 
   const webEdition = issue.format === 'excerpt-list' || issue.format === 'story-list'

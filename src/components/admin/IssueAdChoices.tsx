@@ -41,17 +41,19 @@ export function IssueAdChoices({ path = 'adChoices' }: { path?: string }) {
   const publication = useFormFields(([fields]) => fields.publication?.value)
   const publicationId =
     publication && typeof publication === 'object' && 'id' in publication ? Number(publication.id) : Number(publication)
+  const issueDate = useFormFields(([fields]) => fields.issueDate?.value)
+  const date = typeof issueDate === 'string' ? issueDate : ''
   const slotCount = adSlotCount(useItemCount())
-  const key = publicationId && slotCount ? `${publicationId}:${slotCount}` : ''
+  const key = publicationId && slotCount ? `${publicationId}:${slotCount}:${date}` : ''
   // The response is tagged with the request it answers, so a stale one is never shown.
   const [loaded, setLoaded] = useState<{ key: string; slots: Slot[]; error: string } | null>(null)
 
   useEffect(() => {
     if (!key) return
     const controller = new AbortController()
-    fetch(`/api/publication-issues/ad-slots?publication=${publicationId}&slots=${slotCount}`, {
-      signal: controller.signal,
-    })
+    const query = new URLSearchParams({ publication: String(publicationId), slots: String(slotCount) })
+    if (date) query.set('date', date)
+    fetch(`/api/publication-issues/ad-slots?${query}`, { signal: controller.signal })
       .then(async (response) => {
         const data = await response.json()
         if (!response.ok) throw new Error(data.error || 'Unable to load ads.')
@@ -62,7 +64,7 @@ export function IssueAdChoices({ path = 'adChoices' }: { path?: string }) {
           setLoaded({ key, slots: [], error: err instanceof Error ? err.message : 'Unable to load ads.' })
       })
     return () => controller.abort()
-  }, [key, publicationId, slotCount])
+  }, [key, publicationId, slotCount, date])
 
   const current = !key ? { slots: [] as Slot[], error: '' } : loaded?.key === key ? loaded : null
   const slots = current ? current.slots : null
@@ -86,7 +88,7 @@ export function IssueAdChoices({ path = 'adChoices' }: { path?: string }) {
       {!error && !!slots?.length && (
         <>
           <p className="nic-ad-choices__help">
-            Uses the ads active today. When ads share a rank (sold by day of the week), choose the one that runs in this issue.
+            Uses the ads active today, each showing its artwork for this issue’s date. When ads share a rank (sold by day of the week), choose the one that runs in this issue.
           </p>
           <ol className="nic-ad-choices__slots">
             {slots.map((slot, index) => {

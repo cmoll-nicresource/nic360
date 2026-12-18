@@ -75,9 +75,10 @@ it('uses the unsaved title instead of a legacy email subject', async () => {
   expect(result.previewText).toBe('Changed preview')
 })
 it('does not expose live ad tracking links', async () => {
-  find.mockResolvedValue({ docs: [{ id: 5, image: { url: '/photo.jpg' } }] })
+  find.mockResolvedValue({ docs: [{ id: 5, rank: 1, startDate: '2026-12-01T12:00:00Z', artworkMode: 'manual', artworks: [{ image: { url: '/photo.jpg' } }] }] })
   const result = await previewIssue(payload, { publication: 7, format: 'pdf-report' })
   expect(result.html).not.toContain('/api/ads/5/click')
+  expect(result.html).toContain('/photo.jpg')
 })
 it('rejects invalid collections and requires staff before resolving content', async () => {
   vi.mocked(requireStaff).mockRejectedValue(new Response('Forbidden', { status: 403 }))

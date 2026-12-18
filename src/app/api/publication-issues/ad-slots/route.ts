@@ -19,13 +19,14 @@ export async function GET(request: Request) {
     if (!Number.isSafeInteger(slotCount) || slotCount < 0 || slotCount > 100)
       return NextResponse.json({ error: 'Invalid slot count.' }, { status: 400 })
 
-    const slots = await getIssueAdSlots(payload, publicationId, slotCount)
+    // The issue's date picks each ad's artwork; an unparseable one falls back to today.
+    const slots = await getIssueAdSlots(payload, publicationId, slotCount, [], { issueDate: params.get('date') })
     return NextResponse.json(
       {
         slots: slots.map((slot) => ({
           rank: slot.rank,
           options: slot.options.map((ad) => {
-            const image = typeof ad.image === 'object' ? ad.image : null
+            const image = ad.artwork
             return {
               id: ad.id,
               advertiser: ad.advertiser,

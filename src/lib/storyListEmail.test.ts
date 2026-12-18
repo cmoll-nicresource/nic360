@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import type { Publication, PublicationAd, PublicationIssue, SummaryStory } from '@/payload-types'
+import type { Publication, PublicationIssue, SummaryStory } from '@/payload-types'
 import { issueStories, renderIssueEmailHtml, renderStoryListBody } from './issueEmail'
-import { adSlotCount, issueAdItemCount } from './publicationAds'
+import { adSlotCount, issueAdItemCount, type RenderableAd } from './publicationAds'
 
 const publication = { id: 3, title: 'Daily Executive Summary', slug: 'daily-executive-summary', category: ['news'], frequency: 'daily' } as Publication
 const story = (id: number, extra: Partial<SummaryStory> = {}) =>
@@ -22,7 +22,7 @@ const issue = {
   format: 'story-list',
   stories: [story(1), story(2), story(3), story(4), story(5)],
 } as PublicationIssue
-const ads = [1, 2, 3].map((id) => ({ id, image: { url: `/ad${id}.png`, alt: `Ad ${id}` } })) as PublicationAd[]
+const ads = [1, 2, 3].map((id) => ({ id, artwork: { url: `/ad${id}.png`, alt: `Ad ${id}` } })) as RenderableAd[]
 
 describe('Daily Executive Summary story lists', () => {
   it('sizes ad slots from the story count: one before story 1, 3 and 5', () => {

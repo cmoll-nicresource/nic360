@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Article, Bill, Publication, PublicationAd, PublicationIssue } from '@/payload-types'
+import type { Article, Bill, Publication, PublicationIssue } from '@/payload-types'
+import type { RenderableAd } from './publicationAds'
 import { lexicalFromParagraphs } from './lexical'
 import { renderExcerptListBody, renderIssueEmailHtml } from './issueEmail'
 import { editionItem, publicationHttpUrl } from './publicationEdition'
@@ -205,9 +206,9 @@ describe('publication edition content', () => {
   })
   it('keeps the flattened ad schedule across sections and preserves story order', () => {
     const ads = [
-      { id: 1, image: { url: '/ad1.png', alt: 'Ad one' } },
-      { id: 2, image: { url: '/ad2.png', alt: 'Ad two' } },
-    ] as PublicationAd[]
+      { id: 1, artwork: { url: '/ad1.png', alt: 'Ad one' } },
+      { id: 2, artwork: { url: '/ad2.png', alt: 'Ad two' } },
+    ] as RenderableAd[]
     const html = renderExcerptListBody(
       {
         ...issue,

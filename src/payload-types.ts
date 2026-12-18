@@ -1128,6 +1128,7 @@ export interface Source {
  */
 export interface Article {
   id: number;
+  updatedAt: string;
   title: string;
   source?: (number | null) | Source;
   sourceDate?: string | null;
@@ -1168,7 +1169,6 @@ export interface Article {
     importedAt?: string | null;
   };
   searchText?: string | null;
-  updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
@@ -1180,6 +1180,7 @@ export interface Article {
  */
 export interface Research {
   id: number;
+  updatedAt: string;
   title: string;
   /**
    * Keep author order; separate names with semicolons.
@@ -1214,7 +1215,6 @@ export interface Research {
     importedAt?: string | null;
   };
   searchText?: string | null;
-  updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
@@ -1237,6 +1237,7 @@ export interface Journal {
  */
 export interface Bill {
   id: number;
+  updatedAt: string;
   billType: 'Bill' | 'Resolution' | 'Amendment' | 'Executive Order' | 'Regulation';
   billNumber: string;
   title: string;
@@ -1344,7 +1345,6 @@ export interface Bill {
     | boolean
     | null;
   searchText?: string | null;
-  updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
@@ -1543,6 +1543,7 @@ export interface GuideFile {
  */
 export interface PublicationIssue {
   id: number;
+  updatedAt: string;
   researchReportKey?: string | null;
   publication: number | Publication;
   issueDate: string;
@@ -1666,7 +1667,6 @@ export interface PublicationIssue {
     bounces?: number | null;
     complaints?: number | null;
   };
-  updatedAt: string;
   createdAt: string;
   _status?: ('draft' | 'published') | null;
 }
@@ -1728,7 +1728,7 @@ export interface SummaryHeading {
   createdAt: string;
 }
 /**
- * Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot). Ads sold by day of the week share a rank: the editor picks which one runs in each issue.
+ * Image ads sold per publication. While its campaign is active, a ranked ad rotates into the slot before story 1, 3, 5… of every issue sent (rank 1 fills the earliest slot). Ads sold by day of the week share a rank: the editor picks which one runs in each issue. An ad can hold several artworks: choose the one that runs, or let them cycle weekly, semi-monthly or monthly.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "publication-ads".
@@ -1740,7 +1740,6 @@ export interface PublicationAd {
    */
   advertiser: string;
   publication: number | Publication;
-  image: number | Media;
   link: string;
   /**
    * Lower rank fills the earlier slot (before story 1, then 3, then 5…). Give ads that alternate by day the same rank; the editor chooses one per issue.
@@ -1748,6 +1747,20 @@ export interface PublicationAd {
   rank: number;
   startDate: string;
   endDate: string;
+  artworkMode: 'manual' | 'cycle';
+  cycleEvery?: ('weekly' | 'semi-monthly' | 'monthly') | null;
+  /**
+   * Each issue shows one artwork. When cycling, the first artwork runs in the week, half-month or month the campaign starts, then the next in each period after, in this order (drag to reorder). Artwork is picked by the issue date, so an issue’s preview, email and web page match.
+   */
+  artworks: {
+    image: number | Media;
+    /**
+     * Optional, for staff — e.g. “Holiday creative”.
+     */
+    label?: string | null;
+    current?: boolean | null;
+    id?: string | null;
+  }[];
   /**
    * Filled in automatically. "Impressions" counts issue sends this ad was placed in (not user-level opens — Mailchimp doesn't give us per-recipient delivery counts the way SES does).
    */
@@ -2527,6 +2540,7 @@ export interface SourcesSelect<T extends boolean = true> {
  * via the `definition` "articles_select".
  */
 export interface ArticlesSelect<T extends boolean = true> {
+  updatedAt?: T;
   title?: T;
   source?: T;
   sourceDate?: T;
@@ -2551,7 +2565,6 @@ export interface ArticlesSelect<T extends boolean = true> {
         importedAt?: T;
       };
   searchText?: T;
-  updatedAt?: T;
   createdAt?: T;
   _status?: T;
 }
@@ -2560,6 +2573,7 @@ export interface ArticlesSelect<T extends boolean = true> {
  * via the `definition` "research_select".
  */
 export interface ResearchSelect<T extends boolean = true> {
+  updatedAt?: T;
   title?: T;
   authors?: T;
   publishedDate?: T;
@@ -2576,7 +2590,6 @@ export interface ResearchSelect<T extends boolean = true> {
         importedAt?: T;
       };
   searchText?: T;
-  updatedAt?: T;
   createdAt?: T;
   _status?: T;
 }
@@ -2595,6 +2608,7 @@ export interface JournalsSelect<T extends boolean = true> {
  * via the `definition` "bills_select".
  */
 export interface BillsSelect<T extends boolean = true> {
+  updatedAt?: T;
   billType?: T;
   billNumber?: T;
   title?: T;
@@ -2651,7 +2665,6 @@ export interface BillsSelect<T extends boolean = true> {
   checkedThrough?: T;
   stateNet?: T;
   searchText?: T;
-  updatedAt?: T;
   createdAt?: T;
   _status?: T;
 }
@@ -2852,6 +2865,7 @@ export interface PublicationsSelect<T extends boolean = true> {
  * via the `definition` "publication-issues_select".
  */
 export interface PublicationIssuesSelect<T extends boolean = true> {
+  updatedAt?: T;
   researchReportKey?: T;
   publication?: T;
   issueDate?: T;
@@ -2898,7 +2912,6 @@ export interface PublicationIssuesSelect<T extends boolean = true> {
         bounces?: T;
         complaints?: T;
       };
-  updatedAt?: T;
   createdAt?: T;
   _status?: T;
 }
@@ -2909,11 +2922,20 @@ export interface PublicationIssuesSelect<T extends boolean = true> {
 export interface PublicationAdsSelect<T extends boolean = true> {
   advertiser?: T;
   publication?: T;
-  image?: T;
   link?: T;
   rank?: T;
   startDate?: T;
   endDate?: T;
+  artworkMode?: T;
+  cycleEvery?: T;
+  artworks?:
+    | T
+    | {
+        image?: T;
+        label?: T;
+        current?: T;
+        id?: T;
+      };
   stats?:
     | T
     | {

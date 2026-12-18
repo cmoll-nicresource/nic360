@@ -81,6 +81,7 @@ export async function previewIssue(payload: Payload, data: Partial<PublicationIs
     publication.id,
     adSlotCount(data.format === 'pdf-report' ? 10 : data.format === 'story-digest' ? 1 : itemCount),
     adChoiceIds(Array.isArray(data.adChoices) ? data.adChoices : []),
+    { issueDate: data.issueDate },
   )
   const ads = adsForSlots(adSlots)
   // Disable live ad tracking endpoints so preview clicks cannot inflate metrics.

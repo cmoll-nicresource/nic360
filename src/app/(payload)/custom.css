@@ -463,6 +463,14 @@ html[data-theme='dark'] .nic-workspace-nav__brand img { filter: brightness(0) in
 .nic-ad-choices__option { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border: 1px solid var(--theme-elevation-200); border-radius: 6px; background: var(--theme-elevation-0); font-size: 13px; cursor: pointer; }
 .nic-ad-choices__option.is-picked { border-color: var(--theme-text); font-weight: 600; }
 .nic-ad-choices__option img { width: 64px; height: 32px; object-fit: contain; background: var(--theme-elevation-50); }
+.nic-artwork-running { display: flex; align-items: flex-end; padding-bottom: 6px; }
+.nic-artwork-running__option { display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--theme-elevation-200); border-radius: 6px; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.nic-artwork-running__option.is-running { border-color: var(--theme-success-500, #389e0d); background: var(--theme-success-50, #f6ffed); font-weight: 600; }
+.nic-artwork-schedule { margin-bottom: 24px; }
+.nic-artwork-schedule__list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--theme-elevation-150); border-radius: 8px; overflow: hidden; }
+.nic-artwork-schedule__list li { display: flex; justify-content: space-between; gap: 16px; padding: 8px 12px; font-size: 13px; border-top: 1px solid var(--theme-elevation-100); }
+.nic-artwork-schedule__list li:first-child { border-top: 0; background: var(--theme-elevation-50); }
+.nic-artwork-schedule__list li span { color: var(--theme-elevation-650); font-variant-numeric: tabular-nums; }
 .nic-stories__item { display: grid; grid-template-columns: auto auto 1fr auto; gap: 10px; align-items: start; padding: 10px 12px; border: 1px solid var(--theme-elevation-150); border-radius: 8px; background: var(--theme-elevation-0); }
 .nic-stories__grip { cursor: grab; color: var(--theme-elevation-400); padding-top: 8px; user-select: none; }
 .nic-stories__number { min-width: 22px; padding-top: 8px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--theme-elevation-650); }

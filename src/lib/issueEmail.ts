@@ -1,5 +1,5 @@
 import { convertLexicalToHTML } from '@payloadcms/richtext-lexical/html'
-import { isAdSlotBeforeIndex } from '@/lib/publicationAds'
+import { isAdSlotBeforeIndex, type RenderableAd } from '@/lib/publicationAds'
 import {
   editionItem,
   editionSections,
@@ -9,7 +9,7 @@ import {
 import { formatDate } from '@/lib/formatDate'
 import { namedSources, sourceLabel, storyDateLabel } from '@/lib/summaryStories/storySource'
 import { sentenceCase } from '@/lib/textCase'
-import type { Article, Publication, PublicationAd, PublicationIssue, SummaryStory } from '@/payload-types'
+import type { Article, Publication, PublicationIssue, SummaryStory } from '@/payload-types'
 import { sanitizeStoryHtml } from '@/lib/summaryStories/tobaccoReporter'
 import { SITE_URL } from '@/lib/env'
 
@@ -68,8 +68,9 @@ function styleEmailHtml(html: string) {
   )
 }
 
-export function renderPublicationAdHtml(ad: PublicationAd): string {
-  const image = typeof ad.image === 'object' ? ad.image : null
+/** An ad as a linked image, showing the artwork placed for this issue (see placeAd). */
+export function renderPublicationAdHtml(ad: RenderableAd): string {
+  const image = ad.artwork
   const imageUrl = image?.url ? publicationHttpUrl(absolute(image.url)) : null
   if (!imageUrl) return ''
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:20px 0 28px;"><tr><td align="center" style="padding:10px;background:${C.pale};"><div style="font:10px ${SANS};color:${C.muted};letter-spacing:1px;text-transform:uppercase;padding-bottom:8px;">Advertisement</div><a href="${escapeHtml(absolute(`/api/ads/${ad.id}/click`))}"><img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(image?.alt || 'Advertisement')}" width="600" border="0" style="display:block;width:100%;max-width:600px;height:auto;"></a></td></tr></table>`
@@ -117,7 +118,7 @@ ${foot ? `<div style="font:12px/1.6 ${SANS};color:${C.muted};margin-top:10px;">$
 export function renderExcerptListBody(
   issue: PublicationIssue,
   publication: Publication,
-  ads: PublicationAd[],
+  ads: RenderableAd[],
 ): string {
   const sections = editionSections(issue)
   const contents =
@@ -182,7 +183,7 @@ ${sourceLine ? `<div style="font:13px/1.7 ${SANS};color:${C.ink};margin-top:6px;
  * Daily Executive Summary body: a flat run of stories with an ad before
  * story 1, 3, 5… (the same rule as excerpt lists). Shared by email, preview and web.
  */
-export function renderStoryListBody(issue: PublicationIssue, ads: PublicationAd[]): string {
+export function renderStoryListBody(issue: PublicationIssue, ads: RenderableAd[]): string {
   const parts = [
     issue.intro ? `<div style="font:15px/1.7 ${SANS};margin-bottom:24px;">${richText(issue.intro)}</div>` : '',
   ]
@@ -198,7 +199,7 @@ export function renderStoryListBody(issue: PublicationIssue, ads: PublicationAd[
 export function renderIssueEmailHtml(
   issue: PublicationIssue,
   publication: Publication,
-  ads: PublicationAd[],
+  ads: RenderableAd[],
 ): string {
   const subject = issue.title
   const preheader = issue.email?.previewText

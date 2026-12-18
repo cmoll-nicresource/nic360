@@ -11,11 +11,12 @@ import {
   adsForSlots,
   getIssueAdSlots,
   issueAdItemCount,
+  type PlacedAd,
   unresolvedAdSlotsMessage,
 } from '@/lib/publicationAds'
 import { getSesClient } from '@/lib/ses'
 import { getPublicationRecipients } from '@/lib/publicationRecipients'
-import type { Publication, PublicationAd, PublicationIssue } from '@/payload-types'
+import type { Publication, PublicationIssue } from '@/payload-types'
 import { NewsletterError, queueNewsletter } from '@/lib/ses/sendIssue'
 import { emailSafeModeRedirectAddress, isEmailSafeModeEnabled } from '@/lib/emailSafeMode'
 import { newsletterLiveConfig } from '@/lib/ses/live'
@@ -32,14 +33,14 @@ type SendArgs = {
   publication: Publication
   subject: string
   html: string
-  ads: PublicationAd[]
+  ads: PlacedAd[]
   isTest: boolean
   testEmail?: string
   recover?: boolean
 }
 
 /** Counts this send as one "impression" per ad placed — not user-level opens; see PublicationAd.stats' description. Skipped for test sends. */
-async function recordAdImpressions(payload: Payload, ads: PublicationAd[], isTest: boolean) {
+async function recordAdImpressions(payload: Payload, ads: PlacedAd[], isTest: boolean) {
   if (isTest) return
   await Promise.all(ads.map((ad) => incrementAdImpressions(payload, ad.id)))
 }
@@ -81,6 +82,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       publication.id,
       adSlotCount(issueAdItemCount(issue)),
       adChoiceIds(issue.adChoices),
+      { issueDate: issue.issueDate },
     )
     // Ads that share a rank are sold by day: the editor must pick one. A retry
     // of an already-frozen send reuses its saved HTML and ads, so it isn't blocked.

@@ -34,7 +34,7 @@ The WES (sent Fridays instead of a DES) is a PDF of the week's DES stories plus 
 
 The PDF (`src/lib/summaryStories/digestPdf.tsx`): title and date, linked **Contents** with page numbers (headings and story headlines), the publication's rank-1 active ad after the contents (or the one chosen under **Ads in this issue** when several share rank 1) (linked through the normal ad click tracker), then each heading as a banner followed by its stories: headline, text (paragraphs, bold/italic, links, lists), the same source-and-date line as the daily email, and a link back to the contents (no Tobacco Reporter link). Running header, footer and "Page n of N" on every page. Page numbers come from rendering once, reading where each destination landed with pdf.js, and rendering again; the result is checked.
 
-The ad image is fetched through the site (`SITE_URL`) and converted to PNG; if it cannot be loaded the PDF is generated without it and the editor is told. Under `next dev`, Payload's schema push loads drizzle-kit, which adds an enumerable `Array.prototype.random` that pdf.js rejects; the renderer makes such methods non-enumerable before using pdf.js.
+The ad’s artwork for the issue date is fetched through the site (`SITE_URL`) and converted to PNG; if it cannot be loaded the PDF is generated without it and the editor is told. Under `next dev`, Payload's schema push loads drizzle-kit, which adds an enumerable `Array.prototype.random` that pdf.js rejects; the renderer makes such methods non-enumerable before using pdf.js.
 
 ## Tobacco Reporter side
 
