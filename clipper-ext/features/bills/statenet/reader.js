@@ -266,6 +266,8 @@
 	const api = {
 		/** Cheap check the panel repeats to notice navigation and list paging. */
 		signature() {
+			const heading = [document.title, $('h1')?.textContent, $('h2')?.textContent].join(' ');
+			if (!$(SEL.heading) && /\b(?:(?:scheduled|undergoing|down for)\s+maintenance|(?:service|site|state\s*net).{0,40}(?:maintenance|temporarily unavailable))\b/i.test(heading)) return { kind: 'unavailable', key: `unavailable:${location.pathname}`, ready: true };
 			const identity = identify();
 			if (identity) return { kind: 'bill', key: `bill:${identity.id}`, id: identity.id, ready: !!$(SEL.heading) };
 			if (/^\/usa\/regulation\//.test(location.pathname)) return { kind: 'regulation', key: `regulation:${location.pathname}`, ready: true };

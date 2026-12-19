@@ -1,6 +1,6 @@
 # Unified N360 Clipper
 
-Implementation: December 16, 2026; default State Net access added in 1.0.1 and editor improvements added in 1.1.0 on December 17. [Accepted plan](unified-clipper-plan.md) · [Install and use](../clipper-ext/README.md).
+Implementation: December 16, 2026; default State Net access added in 1.0.1 and editor improvements added in 1.1.0 on December 17; theme and maintenance isolation fixed in 1.1.1 on December 18. [Accepted plan](unified-clipper-plan.md) · [Install and use](../clipper-ext/README.md).
 
 ## Architecture and compatibility
 
@@ -28,6 +28,8 @@ News/Research updates require a current revision and explicit field selection. D
 The selection picker runs in Chrome's isolated source world after a capture gesture. Messages are bound to a request, top-level frame, source tab and exact URL. Selected text is previewed, length checked and explicitly applied; cancellation and stale/late messages cannot replace current wording. The context menu supplies the same reviewed preview. DOI metadata also uses per-field review. News/new Bills indexing remains manual; AI summarizing, indexing and bill-change suggestions were excluded at the user's request.
 
 The fixed beta website and `sn.lexisnexis.com` are required host permissions. State Net access is included at installation, so opening Bills can read and follow State Net without an additional enable step or toolbar capture. If Chrome's site-access settings block State Net, the panel explains how to restore access. Toolbar or keyboard capture supplies activeTab access to ordinary News/Research pages. A DOI link in a news story does not force Research detection.
+
+The shell explicitly selects the light control theme and a light root color scheme, avoiding mixed dark backgrounds and dark text when the OS prefers dark mode. System fonts are consistent in panel and Settings. Both show the installed manifest version. State Net captures no longer replace the News/Research source; old workspaces pointing at State Net recover an unfinished article for the same staff account. Bill activation runs independently of shell startup, so an in-flight State Net read cannot block ordinary captures. Scheduled-maintenance signatures are detected before bill identity/loading and display a Bills-only service notice. Built-package tests measure contrast under a dark OS preference and exercise maintenance, existing Research wording, old workspace recovery, and independent News/Research saves.
 
 ## Verification and pilot
 

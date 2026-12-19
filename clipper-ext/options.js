@@ -1,5 +1,6 @@
 import { connect, getSettings, isSignedIn, signOut } from './shared/connection.js';
 const $ = id => document.getElementById(id);
+$('packageVersion').textContent = chrome.runtime.getManifest().version;
 async function render() {
   const settings = await getSettings(), signedIn = isSignedIn(settings);
   $('status').textContent = signedIn ? `Connected as ${settings.staffName || 'staff'}. Expires ${new Date(settings.tokenExp * 1000).toLocaleString()}.` : 'Connect your staff account to begin.';

@@ -1,3 +1,9 @@
+/* The shared control stylesheet includes automatic dark themes. This panel's
+   palette is light, so keep the root, controls and native widgets consistent. */
+:root { color-scheme: only light; background: #fff; }
+body.panel { background: #fff; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+.panel :is(input, textarea, select, button) { font-family: inherit; }
+.panel :is(input, textarea)::placeholder { color: var(--quiet); opacity: 1; font: inherit; }
 .shell-status { padding: 7px 12px; background: #edf5fa; font-size: 12px; }
 .shell-nav { position: sticky; top: 41px; background: white; z-index: 2; padding: 0 6px; }
 .shell-nav button { flex: 1; }

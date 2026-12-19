@@ -50,7 +50,7 @@ before(async () => {
   const manifest = JSON.parse(readFileSync(join(unpacked, 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.host_permissions, [SITE + '/*', SN + '/*']);
   assert.equal(manifest.optional_host_permissions, undefined);
-  assert.equal(manifest.version, '1.1.0');
+  assert.equal(manifest.version, '1.1.1');
   assert.equal(manifest.action.default_popup, undefined);
   profilePath = mkdtempSync(join(tmpdir(), 'n360-browser-'));
   context = await chromium.launchPersistentContext(profilePath, { channel: 'chromium', headless: true, args: [`--disable-extensions-except=${unpacked}`, `--load-extension=${unpacked}`, '--enable-unsafe-extension-debugging', '--host-resolver-rules=MAP * ~NOTFOUND'] });
@@ -318,6 +318,94 @@ test('State Net review queue advances in a separate tab and keeps the Tracking C
   await panel.bringToFront();
   await expect(panel.locator('#view .bill-number')).toHaveText('SC25-H.4303', { timeout: 15000 });
   await panel.getByRole('button', { name: 'Close review queue' }).click();
+});
+
+async function expectReadable(page, selectors) {
+  const results = await page.evaluate(selectors => {
+    const context = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const luminance = color => {
+      context.clearRect(0, 0, 1, 1); context.fillStyle = color; context.fillRect(0, 0, 1, 1);
+      const rgb = [...context.getImageData(0, 0, 1, 1).data].slice(0,3).map(n => { const value = n / 255; return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4; });
+      return rgb[0] * .2126 + rgb[1] * .7152 + rgb[2] * .0722;
+    };
+    return [...document.querySelectorAll(selectors)].filter(node => node.checkVisibility()).map(node => {
+      let parent = node, background;
+      while (parent) { background = getComputedStyle(parent).backgroundColor; if (background !== 'rgba(0, 0, 0, 0)' && background !== 'transparent') break; parent = parent.parentElement; }
+      const foreground = getComputedStyle(node).color, a = luminance(foreground), b = luminance(background || 'white');
+      const placeholder = node.placeholder ? luminance(getComputedStyle(node, '::placeholder').color) : null;
+      return { element: node.tagName + '.' + node.className, foreground, background, contrast: (Math.max(a,b) + .05) / (Math.min(a,b) + .05), ...(placeholder == null ? {} : { placeholderContrast: (Math.max(placeholder,b) + .05) / (Math.min(placeholder,b) + .05) }) };
+    });
+  }, selectors);
+  assert.ok(results.length > 0);
+  for (const result of results) { assert.ok(result.contrast >= 4.5, JSON.stringify(result)); if (result.placeholderContrast != null) assert.ok(result.placeholderContrast >= 4.5, JSON.stringify(result)); }
+}
+
+test('dark OS preference keeps the panel, controls and settings readable', async () => {
+  await panel.emulateMedia({ colorScheme: 'dark' });
+  await invoke('https://news.example/dark-mode');
+  await expect(panel.getByRole('form', { name: 'News draft' })).toBeVisible();
+  await expectReadable(panel, 'body, .quiet, .field, .input, .textarea, .text-button, .shell-status, .shell-source, .shell-nav button');
+  await panel.screenshot({ path: join(ROOT, '.test-artifacts/clipper-dark-preference.png'), fullPage: true });
+  const options = await context.newPage();
+  await options.emulateMedia({ colorScheme: 'dark' });
+  await options.goto(`chrome-extension://${ID}/options.html`);
+  await expectReadable(options, 'body, .quiet, #status');
+  await expect(options.locator('#packageVersion')).toHaveText('1.1.1');
+  await options.close(); await panel.emulateMedia({ colorScheme: 'light' });
+});
+
+test('State Net maintenance cannot replace Research wording or prevent other workflows from saving', async () => {
+  await invoke('https://journal.example/maintenance-test');
+  await panel.getByRole('textbox', { name: 'Title', exact: true }).fill('Research wording kept during maintenance');
+  await expect(panel.getByText('Saved locally · available in Inbox')).toBeVisible();
+  const billRequests = calls.filter(c => c.path.includes('/bills')).length;
+  await context.route(SN + '/**', route => route.fulfill({ contentType: 'text/html', body: '<html><head><title>LexisNexis State Net: scheduled maintenance</title></head><body><h1>Scheduled maintenance</h1><p>Please try again later.</p></body></html>' }));
+  await source.goto(SN + '/usa/legislation/WI/2025000/A/211/overview'); await source.bringToFront();
+  const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0].id);
+  await worker.evaluate(async ({tabId}) => chrome.storage.session.set({ captureRequest: { staffId: 12, tabId, url: 'https://sn.lexisnexis.com/usa/legislation/WI/2025000/A/211/overview', title: 'LexisNexis State Net: scheduled maintenance', nonce: crypto.randomUUID() } }), { tabId });
+  await panel.bringToFront();
+  await expect(panel.getByRole('heading', { name: 'State Net is temporarily unavailable' })).toBeVisible();
+  assert.equal(calls.filter(c => c.path.includes('/bills')).length, billRequests);
+  await panel.getByRole('button', { name: 'Research', exact: true }).click();
+  await expect(panel.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Research wording kept during maintenance');
+  await expect(panel.locator('#source')).toContainText('https://journal.example/maintenance-test');
+  // Simulate an older package that persisted the maintenance page as the
+  // Research source. Restore from this staff account's unfinished article.
+  await worker.evaluate(async () => { const key = 'workspace:12', previous = (await chrome.storage.local.get(key))[key]; await chrome.storage.local.set({ [key]: { ...previous, source: { tabId: 999, url: 'https://sn.lexisnexis.com/search', title: 'Scheduled maintenance' } } }); });
+  await panel.reload();
+  await expect(panel.getByRole('textbox', { name: 'Title', exact: true })).toHaveValue('Research wording kept during maintenance');
+  await panel.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(panel.getByText('Saved as a draft.', { exact: false })).toBeVisible();
+  await panel.getByRole('button', { name: 'Recent', exact: true }).click();
+  await expect(panel.getByRole('link', { name: 'Recent research' })).toBeVisible();
+  await invoke('https://news.example/maintenance-test');
+  await panel.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(panel.getByText('Saved as a draft.', { exact: false })).toBeVisible();
+  assert.equal(calls.filter(c => c.path.includes('/bills')).length, billRequests);
+  await context.unroute(SN + '/**');
+  await context.route(SN + '/**', route => route.fulfill({ contentType: 'text/html', body: mockPage }));
+});
+
+test('restoring Bills with a stalled State Net read does not block a new Research capture', async () => {
+  const stalledPage = source;
+  await stalledPage.goto(SN + '/usa/legislation/WI/2025000/A/211/overview');
+  const tabId = await worker.evaluate(async () => (await chrome.tabs.query({ url: 'https://sn.lexisnexis.com/usa/legislation/WI/2025000/A/211/overview' }))[0].id);
+  await worker.evaluate(async tabId => {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['features/bills/statenet/reader.js'] });
+    await chrome.scripting.executeScript({ target: { tabId }, func: () => { const reader = window.__n360StateNet; window.__n360StateNet = (method, ...args) => method === 'readBill' ? new Promise(() => {}) : reader(method, ...args); } });
+  }, tabId);
+  await stalledPage.bringToFront();
+  await panel.getByRole('button', { name: 'Bills', exact: true }).click();
+  await panel.bringToFront();
+  await expect(panel.getByText('Reading the bill, its timeline and newest text.', { exact: false })).toBeVisible();
+  await panel.reload();
+  await expect(panel.locator('[data-workflow="bills"]')).toHaveAttribute('aria-pressed', 'true');
+  source = await context.newPage();
+  await invoke('https://journal.example/while-statenet-stalls');
+  await expect(panel.getByRole('form', { name: 'Research draft' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Save draft', exact: true }).click();
+  await expect(panel.getByText('Saved as a draft.', { exact: false })).toBeVisible();
+  await stalledPage.close();
 });
 
 test('Inbox and the selected workflow survive a complete browser restart with staff isolation', async () => {

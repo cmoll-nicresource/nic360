@@ -600,6 +600,10 @@ async function follow() {
 	loadId++;
 	current = { key: signature.key, tabId: tab.id };
 	clearResult();
+	if (signature.kind === 'unavailable') {
+		render(h('div', { class: 'stack' }, h('h2', {}, 'State Net is temporarily unavailable'), h('p', {}, 'State Net is showing a maintenance or service notice. News, Research, Inbox and Recent still work. Return to Bills when State Net is available.'), h('button', { class: 'text-button', type: 'button', onClick: reread }, 'Check State Net again')));
+		return;
+	}
 	render(signature.kind === 'regulation' ? h('p', {}, 'This is a regulation. The clipper handles bills only.') : h('p', {}, 'Open a bill, or your Tracking Console, to continue.'));
 }
 

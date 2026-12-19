@@ -5,6 +5,7 @@ import { isStateNet, scholarlyProbe } from './shared/recognize.js';
 import { listDrafts, removeDraft } from './shared/drafts.js';
 
 const $ = id => document.getElementById(id);
+$('packageVersion').textContent = chrome.runtime.getManifest().version;
 let owner, source = null, workflow = 'news', requestNonce, generation = 0, bills, authenticated = false;
 let initialized = false, pendingCapture, reconnecting = false;
 const forms = new Map();
@@ -37,12 +38,13 @@ async function show(next) {
     $('billEditor').classList.toggle('hidden', !allowed);
     if (allowed) {
       bills ||= await import('./features/bills/panel.js');
-      if (mine === generation) await bills.activate(owner);
+      // A slow State Net read must not hold up startup or another capture.
+      if (mine === generation) void bills.activate(owner).catch(error => { if (mine === generation) notice(`Could not read State Net: ${error.message}. News and Research are still available.`); });
     }
     return;
   }
   if (!source || isStateNet(source.url)) {
-    $('articleView').replaceChildren(h('p', {}, 'Open an article and click the N360 toolbar icon to capture it.'));
+    $('articleView').replaceChildren(h('h2', {}, next === 'research' ? 'Capture a research article' : 'Capture a news article'), h('p', {}, 'Open the article, then click the N360 toolbar icon or press Alt+Shift+N.'), h('p', { class: 'quiet' }, 'News and Research work independently of State Net. Use Inbox to resume an unfinished clip.'));
     return;
   }
   const captured = source, key = `${next}:${captured.url}`;
@@ -92,14 +94,12 @@ async function capture(request) {
   if (request.url !== tab.url) { notice('The source page changed after capture. Click the toolbar icon again. Your drafts are kept.'); return; }
   if (!/^https?:\/\//.test(tab.url || '')) { notice('This browser page cannot be captured. Your drafts are kept.'); return; }
   const captured = { tabId: tab.id, url: tab.url, title: tab.title || tab.url, selectionText: request.selectionText || '' };
+  if (isStateNet(tab.url)) { await show('bills'); return; }
   let suggested = 'news';
-  if (isStateNet(tab.url)) suggested = 'bills';
-  else {
-    try {
-      const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: scholarlyProbe });
-      if (result) suggested = 'research';
-    } catch { /* restoring an earlier page still permits reading its session draft */ }
-  }
+  try {
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: scholarlyProbe });
+    if (result) suggested = 'research';
+  } catch { /* restoring an earlier page still permits reading its session draft */ }
   if (mine !== generation) return;
   source = captured; renderSource();
   await chrome.storage.session.set({ lastSource: captured });
@@ -147,11 +147,13 @@ window.addEventListener('draft-changed', () => { if (workflow === 'inbox') void 
 const initial = await getSettings();
 owner = initial.staffId;
 const previous = (await chrome.storage.local.get(`workspace:${initial.staffId}`))[`workspace:${initial.staffId}`];
-if (previous) { source = previous.source || null; workflow = ['news','research','bills','recent','inbox'].includes(previous.workflow) ? previous.workflow : 'news'; requestNonce = previous.nonce; }
+if (previous) { source = previous.source && !isStateNet(previous.source.url) ? previous.source : null; workflow = ['news','research','bills','recent','inbox'].includes(previous.workflow) ? previous.workflow : 'news'; requestNonce = previous.nonce; }
+// Recover an article obscured by a State Net capture in an older package.
+if (isStateNet(previous?.source?.url)) { const drafts = (await listDrafts(owner)).filter(draft => ['news','research'].includes(draft.workflow) && !isStateNet(draft.source.url)); source = (drafts.find(draft => draft.workflow === workflow) || drafts[0])?.source || null; }
 await connectionChanged();
 const session = await chrome.storage.session.get(['captureRequest', 'lastSource']);
 initialized = true;
-if (!source && session.captureRequest?.staffId === owner) source = session.lastSource || null;
+if (!source && session.captureRequest?.staffId === owner && session.lastSource && !isStateNet(session.lastSource.url)) source = session.lastSource;
 renderSource();
 const request = pendingCapture || session.captureRequest;
 if (request && request.nonce !== requestNonce) await capture(request);

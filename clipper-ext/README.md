@@ -12,7 +12,9 @@ One Chrome side panel for News, Industry Research and State Net Bills. The fixed
 
 State Net access is included by default. Open **Bills** to follow State Net bill pages and the Tracking Console; there is no separate enable button or capture permission prompt. The bill reader briefly switches State Net's tabs and restores the editor's original tab; it reads only pages you open.
 
-To update an existing unpacked installation to **1.1.0**, replace its files with the new ZIP contents and choose **Reload** in `chrome://extensions`. Keep the same installation folder. The Chrome ID stays the same. Connect again and approve the expanded access to search and update News/Research drafts. Chrome may also ask you to approve the new selection context menu.
+To update an existing unpacked installation to **1.1.1**, replace its files with the new ZIP contents and choose **Reload** in `chrome://extensions`. Keep the same installation folder. The installed version now appears beside N360 Clipper in the panel and Settings. The Chrome ID stays the same. When upgrading from before 1.1.0, connect again and approve access to search and update News/Research drafts; Chrome may also ask you to approve the selection context menu.
+
+The panel and Settings use a consistent light theme, including when Chrome or Windows prefers dark mode. News, Research, Inbox and Recent work independently of State Net. Opening/capturing State Net preserves the article you were editing; maintenance notices appear only under Bills. If no article has been captured, open its page and use the toolbar icon or Alt+Shift+N.
 
 ## Review and update
 
